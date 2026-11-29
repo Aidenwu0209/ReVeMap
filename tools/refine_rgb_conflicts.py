@@ -15,6 +15,9 @@ import numpy as np
 from observed_color_guard import predict
 from plyfile import PlyData
 
+ASSEMBLY_POLICIES = ("assembly_locked", "assembly_guarded", "assembly_connected")
+DOOR_POLICIES = ("spatial", "idguard", *ASSEMBLY_POLICIES)
+
 
 def digest(path):
     with path.open("rb") as source:
@@ -51,13 +54,13 @@ def protect_doors(
         orig, base, native_classes, classes, sem, inst, ix, tags, objects
     )
     category = {label: int(code) for code, label in classes.items()}
-    if policy == "idguard":
+    if policy in ("idguard", *ASSEMBLY_POLICIES):
         from door_identity import filter_identities
 
         native_door = next(
             int(k) for k, label in native_classes.items() if label == "door"
         )
-        ix, tags, details = filter_identities(
+        guarded_ix, guarded_tags, decisions = filter_identities(
             orig,
             base,
             native_door,
@@ -71,6 +74,30 @@ def protect_doors(
             trajectory,
             sensor,
         )
+        if policy == "idguard":
+            ix, tags, details = guarded_ix, guarded_tags, decisions
+        else:
+            from door_assemblies import assemble_leaves
+
+            ix, tags, leaves = assemble_leaves(
+                orig,
+                base,
+                native_classes,
+                classes,
+                names,
+                trajectory,
+                sensor,
+                sem,
+                inst,
+                ix,
+                tags,
+                details,
+                guarded_ix,
+                guarded_tags,
+                locked=policy == "assembly_locked",
+                partial_evidence=policy == "assembly_connected",
+            )
+            details = {"spatial": details, "identity": decisions, "leaves": leaves}
     if np.intersect1d(old_idx, ix).size or not np.all(
         np.isin(sem[ix], [category["wall"], category["otherfurniture"]])
     ):
@@ -79,12 +106,58 @@ def protect_doors(
     combined = np.union1d(old_idx, ix)
     new_tags = inst.astype("i8")
     new_tags[ix] = tags
+    baseline_sem = sem.copy() if policy in ASSEMBLY_POLICIES else None
     sem[ix] = category["door"]
+    if policy in ASSEMBLY_POLICIES:
+        from door_fragments import merge_door_fragments
+
+        moved, target, details["fragments"] = merge_door_fragments(
+            orig,
+            base,
+            native_classes,
+            classes,
+            names,
+            trajectory,
+            sensor,
+            baseline_sem,
+            inst,
+            sem,
+            new_tags,
+        )
+        if np.any(sem[moved] != category["door"]) or np.any(target <= 0):
+            raise ValueError("Fragment reassignment requires a valid door instance")
+        new_tags[moved] = target
+        if policy == "assembly_connected":
+            from anchor_door_surface import anchored_door_points
+
+            added, existing, details["anchors"] = anchored_door_points(
+                orig,
+                base,
+                native_classes,
+                classes,
+                names,
+                trajectory,
+                sensor,
+                baseline_sem,
+                inst,
+                sem,
+                new_tags,
+                connected=True,
+            )
+            if not np.all(
+                np.isin(sem[added], [category["wall"], category["otherfurniture"]])
+            ) or not np.all(np.isin(existing, new_tags[sem == category["door"]])):
+                raise ValueError("An anchored surface must extend an existing door")
+            sem[added] = category["door"]
+            new_tags[added] = existing
+        combined = np.flatnonzero(
+            (sem != base["semantic_id"]) | (new_tags != base["instance_id"])
+        )
     return combined, sem[combined], new_tags[combined], details
 
 
 def run(native, refined, sensor, output, door_protection=None):
-    if door_protection not in (None, "spatial", "idguard"):
+    if door_protection is not None and door_protection not in DOOR_POLICIES:
         raise ValueError("Unknown door protection policy")
     if output.exists():
         raise FileExistsError(output)
@@ -183,8 +256,12 @@ def run(native, refined, sensor, output, door_protection=None):
             record["door_objects"] = door_audit
             record["door_protection"] = door_protection
             policies = ["retain_witnessed_doors.py", "door_spatial.py"]
-            if door_protection == "idguard":
+            if door_protection in ("idguard", *ASSEMBLY_POLICIES):
                 policies.append("door_identity.py")
+            if door_protection in ASSEMBLY_POLICIES:
+                policies.extend(["door_assemblies.py", "door_fragments.py"])
+            if door_protection == "assembly_connected":
+                policies.append("anchor_door_surface.py")
             record["door_policies"] = {
                 name: digest(Path(__file__).with_name(name)) for name in policies
             }
@@ -209,10 +286,10 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, type=Path, required=True, help=help_text)
     parser.add_argument(
         "--protect-doors",
-        choices=("spatial", "idguard"),
+        choices=DOOR_POLICIES,
         nargs="?",
         const="spatial",
-        help="Restore witnessed door panels (spatial); idguard also filters new instance IDs",
+        help="Restore witnessed door panels. Assembly modes also reconcile split panel IDs.",
     )
     args = parser.parse_args()
     run(args.native, args.refined, args.sensor, args.output, args.protect_doors)
