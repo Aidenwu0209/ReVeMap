@@ -1,4 +1,4 @@
-"""Apply the optional observed-color guard to a sealed ReVeMap refinement.
+"""Apply observed-color and optional door protection to a sealed ReVeMap refinement.
 
 Example:
     python tools/refine_rgb_conflicts.py --native /path/to/main/results \
@@ -24,7 +24,68 @@ def digest(path):
     return h.hexdigest()
 
 
-def run(native, refined, sensor, output):
+def protect_doors(
+    orig, base, native_classes, classes, names, sensor, trajectory, previous, policy
+):
+    from door_spatial import filter_restore
+    from retain_witnessed_doors import apply_proposals, propose
+
+    old_idx, old_sem, old_inst = previous
+    if "door" not in native_classes.values() or not {
+        "wall",
+        "door",
+        "otherfurniture",
+    }.issubset(classes.values()):
+        return old_idx, old_sem, old_inst, []
+    sem = base["semantic_id"].copy()
+    inst = base["instance_id"].copy()
+    sem[old_idx] = old_sem
+    inst[old_idx] = old_inst
+    proposals = propose(
+        orig, base, native_classes, classes, names, sensor, trajectory, sem
+    )
+    ix, _, tags, objects = apply_proposals(
+        orig, base, native_classes, classes, sem, inst, proposals, "balanced"
+    )
+    ix, tags, details = filter_restore(
+        orig, base, native_classes, classes, sem, inst, ix, tags, objects
+    )
+    category = {label: int(code) for code, label in classes.items()}
+    if policy == "idguard":
+        from door_identity import filter_identities
+
+        native_door = next(
+            int(k) for k, label in native_classes.items() if label == "door"
+        )
+        ix, tags, details = filter_identities(
+            orig,
+            base,
+            native_door,
+            category["door"],
+            sem,
+            inst,
+            ix,
+            tags,
+            details,
+            names,
+            trajectory,
+            sensor,
+        )
+    if np.intersect1d(old_idx, ix).size or not np.all(
+        np.isin(sem[ix], [category["wall"], category["otherfurniture"]])
+    ):
+        raise ValueError("Door recovery conflicts with a protected surface")
+    # Preserve the integer width until the caller checks the destination type.
+    combined = np.union1d(old_idx, ix)
+    new_tags = inst.astype("i8")
+    new_tags[ix] = tags
+    sem[ix] = category["door"]
+    return combined, sem[combined], new_tags[combined], details
+
+
+def run(native, refined, sensor, output, door_protection=None):
+    if door_protection not in (None, "spatial", "idguard"):
+        raise ValueError("Unknown door protection policy")
     if output.exists():
         raise FileExistsError(output)
     read = lambda path: json.loads(path.read_bytes())
@@ -62,15 +123,29 @@ def run(native, refined, sensor, output):
         and np.array_equal(base["instance_id"], instance)
     ):
         raise ValueError("Panoptic arrays do not match the refined PLY")
+    names = read(native / "names.json")
+    trajectory = native / "trajectory.json"
     idx, sem, ids, audit = predict(
         orig,
         base,
         native_classes,
         classes,
-        read(native / "names.json"),
+        names,
         sensor,
-        native / "trajectory.json",
+        trajectory,
     )
+    if door_protection:
+        idx, sem, ids, door_audit = protect_doors(
+            orig,
+            base,
+            native_classes,
+            classes,
+            names,
+            sensor,
+            trajectory,
+            (idx, sem, ids),
+            door_protection,
+        )
     if (
         len(idx) != len(np.unique(idx))
         or np.any(ids <= 0)
@@ -104,6 +179,15 @@ def run(native, refined, sensor, output):
             "objects": audit,
             "outputs": {p.name: digest(p) for p in dest.iterdir()},
         }
+        if door_protection:
+            record["door_objects"] = door_audit
+            record["door_protection"] = door_protection
+            policies = ["retain_witnessed_doors.py", "door_spatial.py"]
+            if door_protection == "idguard":
+                policies.append("door_identity.py")
+            record["door_policies"] = {
+                name: digest(Path(__file__).with_name(name)) for name in policies
+            }
         (dest / "result.json").write_text(json.dumps(record, indent=2))
         dest.rename(output)
 
@@ -123,5 +207,12 @@ if __name__ == "__main__":
         ),
     ):
         parser.add_argument("--" + name, type=Path, required=True, help=help_text)
+    parser.add_argument(
+        "--protect-doors",
+        choices=("spatial", "idguard"),
+        nargs="?",
+        const="spatial",
+        help="Restore witnessed door panels (spatial); idguard also filters new instance IDs",
+    )
     args = parser.parse_args()
-    run(args.native, args.refined, args.sensor, args.output)
+    run(args.native, args.refined, args.sensor, args.output, args.protect_doors)
