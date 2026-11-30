@@ -41,6 +41,20 @@ def scene_evidence(explicit, native, refined, subdir, required):
                  if (p/required).is_file()), None)
 
 
+def archive_scene_objects(source, evidence):
+    evidence.mkdir()
+    for filename in ("captions.json", "detections.json"):
+        shutil.copyfile(source / filename, evidence / filename)
+    root = source.resolve()
+    for frame in read(evidence / "detections.json")["frames"]:
+        file = (root / frame["file"]).resolve()
+        if not file.is_relative_to(root) or digest(file) != frame["sha256"]:
+            raise ValueError("Scene object mask differs from the RGB observation receipt")
+        target = evidence / file.relative_to(root)
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(file, target)
+
+
 def resolve_observations(native, refined, refinement, mask_dir, primary, secondary):
     native_index = native / "evidence/semantic/FRAMES.json"
     if not native_index.is_file():
@@ -87,6 +101,7 @@ def write_default(
     grounded_names=None,
     name_source_masks=None,
     scene_objects=None,
+    supporting_scene_objects=None,
 ):
     overlay, display_classes, stats = repair(
         original,
@@ -123,22 +138,35 @@ def write_default(
         discovery["accepted_new_instance_ids"] = len(set(lifted["instance_id"]) - set(instances))
         overlay = combine_layers(base, overlay, lifted)
         stats["scene_objects"] = discovery
+        labels[lifted["index"]] = lifted["label_id"]
+        instances[lifted["index"]] = lifted["instance_id"]
+        from recover_observed_objects import recover
+
+        support = supporting_scene_objects or scene_objects
+        if read(support / "detections.json")["scene"] != read(scene_objects / "detections.json")["scene"]:
+            raise ValueError("Additional detections belong to a different scene")
+        extra, extended, display_classes, evidence, extensions = recover(
+            original, base, labels, instances, display_classes, native_classes, classes, sensor=sensor,
+            native_trajectory=trajectory, discovery_dir=support,
+            primary_trajectory=primary, secondary_trajectory=secondary, source_index=native_index,
+            mask_dir=mask_dir,
+        )
+        evidence["mask_policy_sha256"] = digest(Path(__file__).with_name("overlapping_names.py"))
+        stats["corroborating_names"] = evidence
+        stats["extended_objects"] = extensions
+        # Keep queries for the actual detector terms restricted to accepted rows.
+        np.savez_compressed(dest / "corroborated_regions.npz", **extra)
+        overlay = combine_layers(base, overlay, extra)
+        overlay = combine_layers(base, overlay, extended)
         stats["changed"] = int(np.count_nonzero(overlay["label_id"] != base["semantic_id"][overlay["index"]]))
+    elif supporting_scene_objects is not None:
+        raise ValueError("Additional observations require the original scene object archive")
     observed = dest / "observations"
     observed.mkdir()
     if scene_objects is not None:
-        evidence = observed / "scene_objects"
-        evidence.mkdir()
-        for filename in ("captions.json", "detections.json"):
-            shutil.copyfile(scene_objects / filename, evidence / filename)
-        archive_root = scene_objects.resolve()
-        for frame in read(evidence/"detections.json")["frames"]:
-            file = (archive_root/frame["file"]).resolve()
-            if not file.is_relative_to(archive_root) or digest(file)!=frame["sha256"]:
-                raise ValueError("Scene object mask differs from the RGB observation receipt")
-            target = evidence/file.relative_to(archive_root)
-            target.parent.mkdir(exist_ok=True, parents=True)
-            shutil.copyfile(file, target)
+        archive_scene_objects(scene_objects, observed / "scene_objects")
+        if supporting_scene_objects is not None and supporting_scene_objects.resolve() != scene_objects.resolve():
+            archive_scene_objects(supporting_scene_objects, observed / "supporting_scene_objects")
     shutil.copyfile(trajectory, observed / "native_trajectory.json")
     for key, path in [
         ("primary_trajectory", primary),

@@ -164,6 +164,8 @@ def lift_objects(
     primary_trajectory=None,
     secondary_trajectory=None,
     source_index=None,
+    corroborating_names=False,
+    extend_existing=False,
 ):
     """Return (index/label_id/instance_id/object_id, class dictionary, evidence receipt)."""
     discovery_dir = Path(discovery_dir)
@@ -177,6 +179,11 @@ def lift_objects(
     terms = sorted({normalized(t) for t in ledger["terms"]})
     if any(nominations[t] < 2 for t in terms):
         raise ValueError("Detection term lacks independent caption nominations")
+    families = {}
+    if corroborating_names:
+        from overlapping_names import alias_groups, paired_masks, queried_groups
+        families = alias_groups(terms)
+        terms = sorted(set(families.values()))
     term_ids = {t: i for i, t in enumerate(terms)}
     cls = {int(k): v for k, v in classes.items()}
     encoded = {normalized(v): k for k, v in cls.items()}
@@ -195,6 +202,8 @@ def lift_objects(
     ):
         raise ValueError("Visible labels or RGB vertex lineage do not match the map")
     rows = sorted(ledger["frames"], key=lambda r: r["frame_id"])
+    if corroborating_names:
+        rows = [r for r in rows if queried_groups(r, families)]
     if len({r["frame_id"] for r in rows}) != len(rows) or len(rows) >= 65535:
         raise ValueError("Invalid detection frame sequence")
     known = (
@@ -219,6 +228,7 @@ def lift_objects(
     glass_hits = np.zeros(n, "u2")
     centers = [np.zeros((len(rows) + 1, 3), "f4") for _ in geometries]
     tracks = {}
+    track_words = {}
     observations = 0
     next_track = 0
     visible_rows = 0
@@ -240,10 +250,16 @@ def lift_objects(
                     raise ValueError(
                         "Pass source_index to validate re-encoded RGB in this sensor"
                     )
-            owners, mask_terms, glass = image_masks(
-                discovery_dir / row["file"], row, camera, term_ids
-            )
-            query = {term_ids[normalized(v)] for v in row["queried_terms"]}
+            if corroborating_names:
+                owners, mask_terms, glass, pair_words = paired_masks(
+                    discovery_dir / row["file"], row, camera, term_ids, families, digest, protected
+                )
+                query = {term_ids[v] for v in queried_groups(row, families)}
+            else:
+                owners, mask_terms, glass = image_masks(
+                    discovery_dir / row["file"], row, camera, term_ids
+                )
+                query = {term_ids[normalized(v)] for v in row["queried_terms"]}
             depth = camera.depth(fid)
             measured = camera.color(fid).reshape(-1, 3).astype("i2")
             regions = {}
@@ -295,6 +311,8 @@ def lift_objects(
                     tracks[assoc] = []
                 assigned.add(assoc)
                 tracks[assoc].append((fid, m))
+                if corroborating_names:
+                    track_words.setdefault(assoc, Counter()).update(pair_words[m])
                 for branch, js in regions[m]:
                     j = js[(track[c, js] == 0) | (track[c, js] == assoc)]
                     new = first[c, j] == 0
@@ -326,7 +344,7 @@ def lift_objects(
         # A difficult relabel of an existing named object needs a third witness
         # and stronger agreement than assigning a broad background surface.
         base_ok = (
-            (vote >= 2)
+            (vote >= (3 if extend_existing else 2))
             & separated[best, where]
             & (2 * vote.astype("i4") > tested)
             & (2 * vote.astype("i4") > all_votes)
@@ -384,6 +402,8 @@ def lift_objects(
                         # Preserve all original positive IDs on already named points.
                         ident = int(anchors[nn.argmax()])
                     else:
+                        if extend_existing:
+                            continue
                         # Sparse coverage can break one observed SAM object into islands.
                         # Only its largest measured component may introduce an identity.
                         if component_number or anchored_track:
@@ -410,6 +430,8 @@ def lift_objects(
                             min_positive_views=int(vote[change].min()),
                             max_positive_views=int(vote[change].max()),
                             mask_frames=tracks[tid],
+                            **({"observed_names": sorted(name for name, count in track_words[tid].items() if count >= 2)}
+                               if corroborating_names else {}),
                             min_xyz=xyz[k].min(axis=0).tolist(),
                             max_xyz=xyz[k].max(axis=0).tolist(),
                         )

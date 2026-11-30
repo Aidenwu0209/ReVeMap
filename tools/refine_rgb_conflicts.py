@@ -3,12 +3,22 @@
 Example:
     python tools/refine_rgb_conflicts.py --native /path/to/main/results \
         --refined /path/to/tight --sensor /path/to/recording.sens --output /new/map
+
+The observed policy accepts archived --scene-objects and --supporting-scene-objects.
+For a new capture it uses the native run's runtime.json (or --discovery-runtime)
+to run the original caption model, SAM3 and paired-prompt discovery. A moved
+capture can supply its original RGB directory with --discovery-capture-root.
 """
 
 import argparse
 import hashlib
 import json
+import os
+import shutil
 from pathlib import Path
+import subprocess
+from collections import Counter
+from contextlib import ExitStack, closing
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -25,6 +35,188 @@ def digest(path):
         for block in iter(lambda: source.read(4 * 1024**2), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def find_discovery_runtime(native, explicit):
+    if explicit is not None:
+        if not explicit.is_file():
+            raise FileNotFoundError(explicit)
+        return explicit.resolve()
+    room = native.parent
+    candidates = [native / "runtime.json", native / "evidence/runtime.json",
+                  room / "run/runtime.json", room / "pipeline_01/runtime.json", room / "runtime.json"]
+    if room.parent.name == "rooms":
+        candidates.append(room.parent.parent / "runtime.json")
+    receipt = room / "inference.json"
+    if receipt.is_file():
+        run = json.loads(receipt.read_bytes())
+        if run.get("output"):
+            run_dir = room / Path(run["output"])
+            candidates.append(run_dir / "runtime.json")
+        command = run.get("command", [])
+        if isinstance(command, list) and "--runtime" in command:
+            position = command.index("--runtime") + 1
+            if position < len(command):
+                candidates.append(room / Path(command[position]))
+    return next((p.resolve() for p in candidates if p.is_file()), None)
+
+
+def discovery_colors(native, sensor, selected_masks, capture_root, workspace):
+    """Locate original frame files, or recover the identical compressed sensor bytes."""
+    from observed_color_guard import Sensor
+    manifest = json.loads((native / "input_manifest.json").read_bytes())
+    frames = {int(f["frame_id"]): Path(f["color_path"]) for f in manifest["frames"]}
+    source = native / "evidence/semantic/FRAMES.json"
+    index = selected_masks / "FRAMES.json" if selected_masks else source
+    alt = workspace / "recorded_rgb"
+    files = []
+    all_at_native_paths = True
+    with ExitStack() as resources:
+        camera = None
+        for row in json.loads(index.read_bytes()):
+            fid, expected = int(row["frame_id"]), row["color_sha256"]
+            path = frames[fid]
+            locations = [native / path]
+            if manifest.get("root"):
+                locations.append(Path(manifest["root"]) / path)
+            if capture_root:
+                locations.extend([capture_root / path.name, capture_root / "color" / path.name])
+            found = next((p for p in dict.fromkeys(locations) if p.is_file() and digest(p) == expected), None)
+            if found is None:
+                if camera is None:
+                    camera = resources.enter_context(closing(Sensor(sensor)))
+                offset, size = camera.color_offsets[fid]
+                camera.stream.seek(offset)
+                data = camera.stream.read(size)
+                if hashlib.sha256(data).hexdigest() != expected:
+                    raise FileNotFoundError(f"Original RGB for frame {fid} is required. Supply --discovery-capture-root.")
+                alt.mkdir(exist_ok=True)
+                found = alt / path.name
+                if found.exists() and digest(found) != expected:
+                    raise ValueError(f"Conflicting recorded RGB filename {path.name}")
+                found.write_bytes(data)
+            files.append((path.name, found, expected))
+            all_at_native_paths &= found == native / path
+    if all_at_native_paths:
+        return None
+    # Both discovery stages accept one relocated color root; keep mixed sources together.
+    alt.mkdir(exist_ok=True)
+    for name, found, expected in files:
+        dest = alt / name
+        if dest.exists():
+            if digest(dest) != expected:
+                raise ValueError(f"Conflicting recorded RGB filename {name}")
+        else:
+            shutil.copyfile(found, dest)
+    return alt
+
+
+def discover_objects(native, refined, sensor, masks, sparse, supporting, runtime, capture_root, workspace):
+    from observed_map_product import scene_evidence
+    sparse_path = scene_evidence(sparse, native, refined, "scene_objects", "detections.json")
+    support_path = scene_evidence(supporting, native, refined, "supporting_scene_objects", "detections.json")
+    runtime = find_discovery_runtime(native, runtime)
+    scene = json.loads((native / "PREDICTIONS_SEALED.json").read_bytes())["scene"]
+    if Path(scene).name != scene or scene in {"", ".", ".."}:
+        raise ValueError("Invalid native scene identifier")
+    modes = ["archive" if p else "unavailable" for p in (sparse_path, support_path)]
+    sources = [str(p.resolve()) if p else None for p in (sparse_path, support_path)]
+    tools = Path(__file__).resolve().parent
+    generations = {}
+    query_plan = {}
+    def launch(stage, python, script, arguments):
+        env = dict(os.environ)
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(tools.parent / "src"), env.get("PYTHONPATH")]))
+        subprocess.run([str(python), "-u", str(tools / script), *map(str, arguments)], env=env, check=True)
+        generations[stage] = {"script": script, "sha256": digest(tools / script), "python": str(python)}
+    if runtime is not None and (sparse_path is None or support_path is None):
+        config = json.loads(runtime.read_bytes())
+        common = None
+        def source_arguments():
+            nonlocal common
+            if common is None:
+                colors = discovery_colors(native, sensor, masks, capture_root, workspace)
+                common = ["--runtime", runtime, "--native", native]
+                if colors:
+                    common.extend(["--capture-root", colors])
+                if masks:
+                    common.extend(["--semantic-masks", masks])
+            return common
+        if sparse_path is None:
+            out = workspace / "sparse"
+            dataset = str(json.loads((native / "input_manifest.json").read_bytes()).get("dataset", "")).lower()
+            budget = ["--frame-budget", 32, "--nomination-budget", 12] if dataset.startswith("scannet") else []
+            for stage, python in (("propose", config["vlm_python"]), ("segment", config["sam3_python"])):
+                launch(stage, python, "discover_scene_objects.py", [*source_arguments(), *budget, "--output", out, "--stage", stage])
+            sparse_path, modes[0] = out / scene, "generated"
+        if support_path is None:
+            from densify_scene_objects import scene_terms
+            original = json.loads((native / "evidence/semantic/FRAMES.json").read_bytes())
+            colors = {r["frame_id"]: r["color_sha256"] for r in original}
+            pool = scene_terms(json.loads((sparse_path / "captions.json").read_bytes()), scene, colors, None)
+            query_plan = {"scope": "all_repeated_scene_names", "query_term_count": len(pool), "query_terms": pool}
+            if pool:
+                support_path = workspace / "dense" / scene
+                selection = workspace / "supporting_queries.json"
+                selection.write_text(json.dumps(pool))
+                launch("densify", config["sam3_python"], "densify_scene_objects.py",
+                       [*source_arguments(), "--discovery", sparse_path, "--output", support_path, "--query-names", selection])
+                modes[1] = "generated"
+            else:
+                support_path, modes[1], sources[1] = sparse_path, "no_repeated_names", sources[0]
+                query_plan["skip_reason"] = "No object name was nominated in two distinct recorded frames"
+    elif sparse_path is None and support_path is not None:
+        raise ValueError("A supporting archive requires the original first-pass --scene-objects "
+                         "archive or a --discovery-runtime to generate that first pass.")
+    if support_path is None and sparse_path is not None:
+        support_path, modes[1], sources[1] = sparse_path, "sparse_archive", sources[0]
+    records = {}
+    selected_index = (masks or native / "evidence/semantic") / "FRAMES.json"
+    selected_ids = {r["frame_id"] for r in json.loads(selected_index.read_bytes())} if selected_index.is_file() else None
+    for key, archive, mode, source_path in zip(("sparse", "supporting"), (sparse_path, support_path), modes, sources):
+        row = {"source": mode}
+        if archive is not None:
+            from lift_scene_objects import protected
+            from natural_semantics import normalized
+            from overlapping_names import alias_groups
+            det = json.loads((archive / "detections.json").read_bytes())
+            cap = json.loads((archive / "captions.json").read_bytes())
+            cap_sha = digest(archive / "captions.json")
+            if det["scene"] != scene or det["caption_sha256"] != cap_sha or cap["scene"] != scene:
+                raise ValueError(f"Discovery archive belongs to different scene or captions: {archive}")
+            nominations = {r["frame_id"]: set(r["terms"]) for r in cap["samples"]}
+            if len(nominations) != len(cap["samples"]):
+                raise ValueError("Duplicate discovery nomination frame")
+            repeated = {t for t,n in Counter(t for terms in nominations.values() for t in terms).items() if n>=2}
+            families = alias_groups(repeated)
+            paired = {t for t in repeated if normalized(t) in families or protected(t)} if families else set()
+            # Classify supplied archives by the actual prompts in each RGB frame.
+            frame_queries = [set(r["queried_terms"]) for r in det["frames"]]
+            scope = "selected_names_per_recorded_frame"
+            if not frame_queries:
+                scope = "no_detection_frames"
+            elif all(q == repeated for q in frame_queries):
+                scope = "all_repeated_names_per_recorded_frame"
+            elif paired and all(q == paired for q in frame_queries):
+                scope = "paired_and_protected_names_per_recorded_frame"
+            row.update(captions_sha256=cap_sha, detections_sha256=digest(archive / "detections.json"),
+                       detection_frames=len(det["frames"]), query_scope=scope, nominated_repeated_terms=len(repeated),
+                       queried_distinct_terms=len(set().union(*frame_queries)))
+            if selected_ids is not None:
+                row["selected_native_frames"] = len(selected_ids)
+                row["all_selected_frames_queried"] = {r["frame_id"] for r in det["frames"]} == selected_ids
+            if source_path:
+                row["path"] = source_path
+        records[key] = row
+    records["stages"] = generations
+    if query_plan:
+        records["supporting_query_plan"] = query_plan
+    if generations:
+        records["native_manifest_sha256"] = digest(native / "input_manifest.json")
+        records["frame_index_sha256"] = digest(selected_index)
+    if runtime:
+        records["runtime"] = {"path": str(runtime), "sha256": digest(runtime)}
+    return sparse_path, support_path, records
 
 
 def protect_doors(
@@ -158,7 +350,8 @@ def protect_doors(
 
 def run(native, refined, sensor, output, door_protection="assembly_connected", natural_semantics=False,
         display_policy="observed", semantic_masks=None, primary_trajectory=None, secondary_trajectory=None,
-        grounded_names=None, name_source_masks=None, scene_objects=None):
+        grounded_names=None, name_source_masks=None, scene_objects=None, supporting_scene_objects=None,
+        discovery_runtime=None, discovery_capture_root=None):
     if display_policy not in ("observed", "closed"):
         raise ValueError("Unknown display policy")
     if door_protection is not None and door_protection not in DOOR_POLICIES:
@@ -241,10 +434,13 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
             from observed_map_product import resolve_observations, scene_evidence, write_default
             observations = resolve_observations(native, refined, refinement, semantic_masks,
                                                 primary_trajectory, secondary_trajectory)
-            scene_objects = scene_evidence(scene_objects,native,refined,"scene_objects","detections.json")
+            scene_objects, supporting_scene_objects, discovery = discover_objects(
+                native, refined, sensor, observations[0], scene_objects, supporting_scene_objects,
+                discovery_runtime, discovery_capture_root, Path(temp))
             grounded_names = scene_evidence(grounded_names,native,refined,"grounded_names","object_candidates.json")
             display_record = write_default(dest, native, orig, base, native_classes, classes,
-                                           names, sensor, *observations, grounded_names, name_source_masks, scene_objects)
+                                           names, sensor, *observations, grounded_names, name_source_masks, scene_objects,
+                                           supporting_scene_objects=supporting_scene_objects)
         else:
             cloud.write(dest / "map_labeled.ply")
             np.savez_compressed(dest / "panoptic.npz", semantic=semantic, instance=instance)
@@ -274,11 +470,13 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
         }
         if display_policy == "observed":
             record["display"] = display_record
+            record["discovery"] = discovery
             record["display_policies"] = {name: digest(Path(__file__).with_name(name)) for name in
                 ("observed_semantic_surface.py","multiview_surface_labels.py","observed_map_product.py","bind_grounded_names.py")}
             if scene_objects is not None:
-                record["display_policies"]["lift_scene_objects.py"] = digest(Path(__file__).with_name("lift_scene_objects.py"))
-                record["display_policies"]["guard_scene_objects.py"] = digest(Path(__file__).with_name("guard_scene_objects.py"))
+                for name in ("lift_scene_objects.py", "guard_scene_objects.py",
+                             "recover_observed_objects.py", "overlapping_names.py"):
+                    record["display_policies"][name] = digest(Path(__file__).with_name(name))
         if door_protection:
             record["door_objects"] = door_audit
             record["door_protection"] = door_protection
@@ -332,8 +530,12 @@ if __name__ == "__main__":
     parser.add_argument("--grounded-names",type=Path,help="Verified per-scene free-text re-grounding results")
     parser.add_argument("--name-source-masks",type=Path,help="Original masks used for the free-text prompts, if different")
     parser.add_argument("--scene-objects",type=Path,help="Recorded full-frame object nominations and independent SAM3 masks")
+    parser.add_argument("--supporting-scene-objects",type=Path,help="Recorded multi-prompt observations for the second pass")
+    parser.add_argument("--discovery-runtime",type=Path,help="Native runtime.json with vlm_python, sam3_python and model paths")
+    parser.add_argument("--discovery-capture-root",type=Path,help="Original RGB or capture directory when images moved")
     args = parser.parse_args()
     run(args.native, args.refined, args.sensor, args.output,
         None if args.protect_doors=="none" else args.protect_doors, args.natural_semantics,
         args.display_policy, args.semantic_masks, args.primary_trajectory, args.secondary_trajectory,
-        args.grounded_names, args.name_source_masks,args.scene_objects)
+        args.grounded_names, args.name_source_masks, args.scene_objects, args.supporting_scene_objects,
+        args.discovery_runtime, args.discovery_capture_root)
