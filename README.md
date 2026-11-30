@@ -167,6 +167,18 @@ GUI 自动记录已完成阶段的检查点，“重新处理”创建新 attemp
 
 补点后可继续复核新实例与表面几何。在同样的 142 场上，误检从 1,330 降至 1,082，地图点 5 cm 几何精确率从 47.84% 提高至 50.89%，平均 PQ 为 50.40%。[运行方法与宽松阈值对照](verification/panoptic-native/surface-guards/README.md)
 
+### 在精修地图中查看自然物体名
+
+给 `tools/refine_rgb_conflicts.py` 加上 `--natural-semantics`，可在同一组三维点上导出 ScanNet20 类别、闭集实例编号、有多帧 RGB-D 支持的显示名称与原生物体编号。运行示例：
+
+```bash
+python tools/refine_rgb_conflicts.py --native /data/main/results --refined /data/tight \
+    --sensor /data/scene.sens --protect-doors assembly_connected --natural-semantics --output /data/named
+python tools/export_semantic_view.py --map /data/named --view objects --output /data/objects.ply
+```
+
+在点云查看器中以顶点颜色打开 `objects.ply`。`--view objects` 显示通过核验的物体名；`benchmark` 显示闭集结果；`unlabeled` 只在原未知或未标记位置显示物体名；`generic` 还允许细化其他家具。彩色导出的 `semantic_id` 与屏幕颜色使用同一标签。`benchmark_semantic_id` 和 `instance_id` 可查同一点的闭集结果。`native_object_id` 可在 `native_names.json` 中找到原始裁剪记录、帧号和 VLM 响应。`map_natural_labeled.ply` 保存原始 RGB 与两套语义字段。原生类别与命名冲突、支持帧不足或精修表面缺少深度对应时，仅保留原始命名记录。
+
 ## 验证与下一步实验
 
 ```bash

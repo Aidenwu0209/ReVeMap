@@ -156,7 +156,7 @@ def protect_doors(
     return combined, sem[combined], new_tags[combined], details
 
 
-def run(native, refined, sensor, output, door_protection=None):
+def run(native, refined, sensor, output, door_protection=None, natural_semantics=False):
     if door_protection is not None and door_protection not in DOOR_POLICIES:
         raise ValueError("Unknown door protection policy")
     if output.exists():
@@ -236,6 +236,12 @@ def run(native, refined, sensor, output, door_protection=None):
         cloud.write(dest / "map_labeled.ply")
         np.savez_compressed(dest / "panoptic.npz", semantic=semantic, instance=instance)
         (dest / "classes.json").write_bytes((refined / "classes.json").read_bytes())
+        if natural_semantics:
+            from natural_semantics import predict as predict_names, write_result
+            overlay, labels, objects = predict_names(
+                orig, base, native_classes, classes, names, sensor, trajectory
+            )
+            write_result(dest, native, base, classes, overlay, labels, objects)
         record = {
             "GT_used": False,
             "native_seal": digest(native / "PREDICTIONS_SEALED.json"),
@@ -265,6 +271,9 @@ def run(native, refined, sensor, output, door_protection=None):
             record["door_policies"] = {
                 name: digest(Path(__file__).with_name(name)) for name in policies
             }
+        if natural_semantics:
+            record["natural_policy_sha256"] = digest(Path(__file__).with_name("natural_semantics.py"))
+            record["natural_source_trajectory"] = digest(trajectory)
         (dest / "result.json").write_text(json.dumps(record, indent=2))
         dest.rename(output)
 
@@ -291,5 +300,7 @@ if __name__ == "__main__":
         const="spatial",
         help="Restore witnessed door panels. Assembly modes also reconcile split panel IDs.",
     )
+    parser.add_argument("--natural-semantics", action="store_true",
+                        help="Export witnessed object names on the refined geometry and archive native crop evidence.")
     args = parser.parse_args()
-    run(args.native, args.refined, args.sensor, args.output, args.protect_doors)
+    run(args.native, args.refined, args.sensor, args.output, args.protect_doors, args.natural_semantics)

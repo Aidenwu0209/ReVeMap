@@ -85,7 +85,8 @@ class Sensor:
         )
 
 
-def crop_votes(points, records, expected, camera, poses):
+def crop_votes(points, records, expected, camera, poses, label_fn=class_name,
+               min_votes=2, min_span=5):
     positive = np.zeros(len(points), dtype="i4")
     negative = np.zeros_like(positive)
     earliest = np.full(len(points), 2**30, dtype="i4")
@@ -122,7 +123,7 @@ def crop_votes(points, records, expected, camera, poses):
                 & (v[visible] >= y0 + dy)
                 & (v[visible] < y1 - dy)
             )
-            if class_name(crop["label"]) == expected:
+            if label_fn(crop["label"]) == expected:
                 accepted |= inside
             else:
                 contested |= inside
@@ -131,7 +132,7 @@ def crop_votes(points, records, expected, camera, poses):
         earliest[hit] = np.minimum(earliest[hit], frame)
         latest[hit] = frame
         negative[visible[contested]] += 1
-    return (positive >= 2) & (latest - earliest >= 5) & (positive >= 2 * negative + 1)
+    return (positive >= min_votes) & (latest - earliest >= min_span) & (positive >= 2 * negative + 1)
 
 
 def coordinates(v):
