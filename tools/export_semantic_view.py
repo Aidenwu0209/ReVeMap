@@ -32,7 +32,8 @@ def export(source, output, view):
         raise FileExistsError(output)
     names = {int(k): v for k, v in json.loads((source / "natural_classes.json").read_bytes()).items()}
     data = PlyData.read(source / "map_natural_labeled.ply")["vertex"].data
-    base = data["semantic_id"]
+    has_product_fields = "benchmark_semantic_id" in data.dtype.names
+    base = data["benchmark_semantic_id"] if has_product_fields else data["semantic_id"]
     visible = base.copy()
     if view == "objects":
         visible[:] = data["display_semantic_id"]
@@ -47,15 +48,23 @@ def export(source, output, view):
     # semantic_id and conventional RGB in this export both describe what is displayed.
     dtype = [(k, data.dtype[k]) for k in ("x", "y", "z", "red", "green", "blue",
                                            "instance_id", "native_object_id")]
-    dtype += [("semantic_id", "<i4"), ("benchmark_semantic_id", "<i4")]
+    dtype += [("semantic_id", "<i4"), ("benchmark_semantic_id", "<i4"), ("benchmark_instance_id", "<i4")]
     result = np.empty(len(data), dtype=dtype)
     for key in ("x", "y", "z", "instance_id", "native_object_id"):
         result[key] = data[key]
     result["semantic_id"] = visible
     result["benchmark_semantic_id"] = base
-    # Read the panoptic instance field together with its benchmark semantic field.
+    benchmark_ids = data["benchmark_instance_id"] if has_product_fields else data["instance_id"]
+    result["benchmark_instance_id"] = benchmark_ids
+    if has_product_fields:
+        if view == "benchmark":
+            result["instance_id"] = benchmark_ids
+        elif view == "objects":
+            result["instance_id"] = data["instance_id"]
+        else:
+            result["instance_id"] = np.where(change, data["instance_id"], benchmark_ids)
     palette = np.zeros((max(names) + 1, 3), "u1")
-    comments = ["View " + view, "instance_id is the benchmark instance ID",
+    comments = ["View " + view, "benchmark_instance_id is the closed panoptic instance ID",
                 "native_object_id links to native_names.json"]
     for code, name in sorted(names.items()):
         palette[code] = color(name)

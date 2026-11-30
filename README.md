@@ -169,15 +169,25 @@ GUI 自动记录已完成阶段的检查点，“重新处理”创建新 attemp
 
 ### 在精修地图中查看自然物体名
 
-给 `tools/refine_rgb_conflicts.py` 加上 `--natural-semantics`，可在同一组三维点上导出 ScanNet20 类别、闭集实例编号、有多帧 RGB-D 支持的显示名称与原生物体编号。运行示例：
+精修导出的 `map_labeled.ply` 以原始 RGB 着色，`semantic_id`、`instance_id`、`classes.json` 和 `panoptic.npz` 记录同一版实际展示结果。原生主点按顶点顺序保留身份。精修表面的不同分支使用各自的相机轨迹核对 RGB-D 观测。归档运行可通过 `--semantic-masks`、`--primary-trajectory` 和 `--secondary-trajectory` 指定对应证据，轨迹和掩膜均与原运行收据核对。
 
 ```bash
 python tools/refine_rgb_conflicts.py --native /data/main/results --refined /data/tight \
-    --sensor /data/scene.sens --protect-doors assembly_connected --natural-semantics --output /data/named
+    --sensor /data/scene.sens --semantic-masks /data/native/semantic --output /data/named
 python tools/export_semantic_view.py --map /data/named --view objects --output /data/objects.ply
+python tools/query_observed_names.py --map /data/named --name monitor --output /data/monitors.ply
 ```
 
-在点云查看器中以顶点颜色打开 `objects.ply`。`--view objects` 显示通过核验的物体名；`benchmark` 显示闭集结果；`unlabeled` 只在原未知或未标记位置显示物体名；`generic` 还允许细化其他家具。彩色导出的 `semantic_id` 与屏幕颜色使用同一标签。`benchmark_semantic_id` 和 `instance_id` 可查同一点的闭集结果。`native_object_id` 可在 `native_names.json` 中找到原始裁剪记录、帧号和 VLM 响应。`map_natural_labeled.ply` 保存原始 RGB 与两套语义字段。原生类别与命名冲突、支持帧不足或精修表面缺少深度对应时，仅保留原始命名记录。
+在点云查看器中以顶点颜色打开 `objects.ply`。每个点的颜色对应其可见类别。`benchmark_semantic_id` 与 `benchmark_instance_id` 保存同一点的 ScanNet20 精修结果。`native_source_instance_id` 在原始点前缀上连接到 `native_names.json` 中的命名记录。查询工具可同时找到当前可见类别和有多帧定位证据的自由名称，并报告两者各自的点数以及去重后点数。
+
+整帧物体发现复用现有 Qwen 与 SAM3。先在 Qwen 环境运行第一条命令，再在 SAM3 环境运行第二条命令，两者从同一份原始 RGB 清单读取图像。把输出中对应场景的目录传给精修命令的 `--scene-objects` 参数，即可将通过三维复核的物体写进普通 PLY。已随原生运行归档到 `evidence/scene_objects/` 的结果会自动载入。逐实例自由名称的独立 SAM3 核验由 `tools/ground_native_names.py` 生成，其 results 目录可通过 `--grounded-names` 载入。
+
+```bash
+python tools/discover_scene_objects.py --stage propose --native /data/main/results \
+    --runtime /data/runtime.json --output /data/discovery
+python tools/discover_scene_objects.py --stage segment --native /data/main/results \
+    --runtime /data/runtime.json --output /data/discovery
+```
 
 ## 验证与下一步实验
 

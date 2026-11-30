@@ -1,0 +1,255 @@
+"""Materialize the ordinary ReVeMap output from the observed surface labels."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+
+import numpy as np
+from plyfile import PlyData, PlyElement
+
+from natural_semantics import normalized
+from observed_semantic_surface import digest, read, repair
+
+
+def link_or_copy(source, target):
+    try:
+        os.link(source, target)
+    except OSError:
+        shutil.copyfile(source, target)
+
+
+def combine_layers(base, first, second):
+    """Compose the two measured surface updates in the original PLY row order."""
+    indices = np.union1d(first["index"], second["index"]).astype("i4")
+    result = dict(index=indices, label_id=base["semantic_id"][indices].copy(),
+                  instance_id=base["instance_id"][indices].copy(),
+                  object_id=np.zeros(len(indices), "i4"))
+    for layer in (first, second):
+        places = np.searchsorted(indices, layer["index"])
+        for k in ("label_id", "instance_id", "object_id"):
+            result[k][places] = layer[k]
+    return result
+
+
+def scene_evidence(explicit, native, refined, subdir, required):
+    if explicit is not None:
+        if not (explicit / required).is_file():
+            raise FileNotFoundError(explicit / required)
+        return explicit
+    return next((p for p in (native/"evidence"/subdir, refined/"observations"/subdir)
+                 if (p/required).is_file()), None)
+
+
+def resolve_observations(native, refined, refinement, mask_dir, primary, secondary):
+    native_index = native / "evidence/semantic/FRAMES.json"
+    if not native_index.is_file():
+        native_index = native.parent / "pipeline_01/semantic/FRAMES.json"
+    if mask_dir is None:
+        possibilities = [
+            native / "evidence/semantic",
+            native.parent / "pipeline_01/semantic",
+            native / "semantic",
+        ]
+        mask_dir = next((p for p in possibilities if (p / "frames").is_dir()), None)
+    if mask_dir and not native_index.is_file():
+        raise FileNotFoundError(
+            "The original native semantic frame receipt is required"
+        )
+    poses = []
+    for key, supplied in [
+        ("primary_trajectory", primary),
+        ("secondary_trajectory", secondary),
+    ]:
+        path = supplied or refined / (key + ".json")
+        if supplied is None and not path.is_file():
+            poses.append(None)
+            continue
+        if digest(path) != refinement["inputs"].get(key):
+            raise ValueError(f"{key} differs from the refined geometry receipt")
+        poses.append(path)
+    return mask_dir, native_index, *poses
+
+
+def write_default(
+    dest,
+    native,
+    original,
+    base,
+    native_classes,
+    classes,
+    names,
+    sensor,
+    mask_dir,
+    native_index,
+    primary,
+    secondary,
+    grounded_names=None,
+    name_source_masks=None,
+    scene_objects=None,
+):
+    overlay, display_classes, stats = repair(
+        original,
+        base,
+        native_classes,
+        classes,
+        sensor=sensor,
+        trajectory=native / "trajectory.json",
+        mask_dir=mask_dir,
+        native_index=native_index,
+        primary_trajectory=primary,
+        secondary_trajectory=secondary,
+    )
+    trajectory = native / "trajectory.json"
+    if scene_objects is not None:
+        from lift_scene_objects import lift_objects
+        from guard_scene_objects import check_scene_objects
+
+        labels = base["semantic_id"].copy()
+        instances = base["instance_id"].copy()
+        labels[overlay["index"]] = overlay["label_id"]
+        instances[overlay["index"]] = overlay["instance_id"]
+        lifted, display_classes, discovery = lift_objects(
+            original, base, labels, instances, display_classes, sensor=sensor,
+            native_trajectory=trajectory, discovery_dir=scene_objects,
+            primary_trajectory=primary, secondary_trajectory=secondary, source_index=native_index,
+        )
+        lifted, visibility_check = check_scene_objects(
+            original, base, labels, display_classes, lifted, native_classes,
+            mask_dir, native_index, sensor, trajectory, primary, secondary,
+        )
+        discovery["native_visibility_check"] = visibility_check
+        discovery["accepted_points"] = len(lifted["index"])
+        discovery["accepted_new_instance_ids"] = len(set(lifted["instance_id"]) - set(instances))
+        overlay = combine_layers(base, overlay, lifted)
+        stats["scene_objects"] = discovery
+        stats["changed"] = int(np.count_nonzero(overlay["label_id"] != base["semantic_id"][overlay["index"]]))
+    observed = dest / "observations"
+    observed.mkdir()
+    if scene_objects is not None:
+        evidence = observed / "scene_objects"
+        evidence.mkdir()
+        for filename in ("captions.json", "detections.json"):
+            shutil.copyfile(scene_objects / filename, evidence / filename)
+        archive_root = scene_objects.resolve()
+        for frame in read(evidence/"detections.json")["frames"]:
+            file = (archive_root/frame["file"]).resolve()
+            if not file.is_relative_to(archive_root) or digest(file)!=frame["sha256"]:
+                raise ValueError("Scene object mask differs from the RGB observation receipt")
+            target = evidence/file.relative_to(archive_root)
+            target.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(file, target)
+    shutil.copyfile(trajectory, observed / "native_trajectory.json")
+    for key, path in [
+        ("primary_trajectory", primary),
+        ("secondary_trajectory", secondary),
+    ]:
+        if path is not None:
+            shutil.copyfile(path, observed / (key + ".json"))
+    if mask_dir is not None:
+        cache = observed / "semantic"
+        frames = cache / "frames"
+        frames.mkdir(parents=True)
+        shutil.copyfile(mask_dir / "FRAMES.json", cache / "FRAMES.json")
+        for row in read(cache / "FRAMES.json"):
+            file = f"{int(row['frame_id']):06d}.npz"
+            shutil.copyfile(mask_dir / "frames" / file, frames / file)
+            if digest(frames / file) != row["mask_sha256"]:
+                raise ValueError("A mask changed during export")
+    extra = [
+        ("benchmark_semantic_id", "<i4"),
+        ("benchmark_instance_id", "<i4"),
+        ("native_object_id", "<i4"),
+        ("native_source_instance_id", "<i4"),
+        ("display_semantic_id", "<i4"),
+        ("grounded_name_id", "<i4"),
+    ]
+    output = np.empty(len(base), dtype=base.dtype.descr + extra)
+    for k in base.dtype.names:
+        output[k] = base[k]
+    idx = overlay["index"]
+    output["benchmark_semantic_id"] = base["semantic_id"]
+    output["benchmark_instance_id"] = base["instance_id"]
+    output["semantic_id"][idx] = overlay["label_id"]
+    output["instance_id"][idx] = overlay["instance_id"]
+    output["display_semantic_id"] = output["semantic_id"]
+    output["native_object_id"] = 0
+    output["native_source_instance_id"] = 0
+    n = len(original)
+    output["native_source_instance_id"][:n] = original["instance_id"]
+    by_name = {normalized(v): k for k, v in display_classes.items()}
+    translation = np.zeros(max(map(int, native_classes)) + 1, "i4")
+    for k, v in native_classes.items():
+        translation[int(k)] = by_name[normalized(v)]
+    agree = translation[original["semantic_id"]] == output["semantic_id"][:n]
+    output["native_object_id"][:n] = np.where(agree, original["instance_id"], 0)
+    output["native_object_id"][idx] = overlay["object_id"]
+    output["grounded_name_id"] = 0
+    grounded = []
+    if grounded_names is not None:
+        from bind_grounded_names import grounded_regions
+
+        if name_source_masks is None and mask_dir is None:
+            raise ValueError("Grounded names need the native SAM3 frame masks")
+        scene = read(native / "PREDICTIONS_SEALED.json")["scene"]
+        grounded, regions, best = grounded_regions(
+            scene,
+            grounded_names,
+            name_source_masks or mask_dir,
+            native_index,
+            names,
+            original,
+            output,
+            sensor,
+            trajectory,
+            primary,
+            secondary,
+        )
+        np.savez_compressed(dest / "grounded_name_regions.npz", **regions)
+        output["grounded_name_id"] = best
+    (dest / "grounded_names.json").write_text(json.dumps(grounded, indent=2))
+    outply = dest / "map_labeled.ply"
+    PlyData([PlyElement.describe(output, "vertex")]).write(outply)
+    link_or_copy(outply, dest / "map_natural_labeled.ply")
+    np.savez_compressed(
+        dest / "panoptic.npz",
+        semantic=output["semantic_id"].astype("i4") - 1,
+        instance=output["instance_id"],
+    )
+    np.savez_compressed(
+        dest / "closed_panoptic.npz",
+        semantic_id=base["semantic_id"],
+        instance_id=base["instance_id"],
+    )
+    (dest / "classes.json").write_text(json.dumps(display_classes, indent=2))
+    link_or_copy(dest / "classes.json", dest / "natural_classes.json")
+    (dest / "benchmark_classes.json").write_text(json.dumps(classes, indent=2))
+    (dest / "native_classes.json").write_text(json.dumps(native_classes, indent=2))
+    np.savez_compressed(dest / "display.npz", **overlay)
+    link_or_copy(dest / "display.npz", dest / "natural_overlay.npz")
+    shutil.copyfile(native / "names.json", dest / "native_names.json")
+    counts = dict(zip(*np.unique(output["native_object_id"], return_counts=True)))
+    objs = [
+        dict(
+            object_id=int(rec["instance_id"]),
+            native_class=native_classes[str(rec["semantic_id"])],
+            native_name=rec["vlm_name"],
+            attributed_vertices=int(counts.get(rec["instance_id"], 0)),
+            evidence_source="native_names.json",
+        )
+        for rec in names
+    ]
+    (dest / "natural_objects.json").write_text(json.dumps(objs, indent=2))
+    return dict(
+        grounded_name_regions=sum(q["points"] > 0 for q in grounded),
+        **stats,
+        policy="observed",
+        original_trajectory_sha256=digest(trajectory),
+        mask_index_sha256=digest(mask_dir / "FRAMES.json") if mask_dir else None,
+        primary_pose_source="corrected"
+        if primary
+        else "paired native XYZ and native trajectory",
+        secondary_pose_source="corrected"
+        if secondary
+        else "native surface neighbors only",
+    )

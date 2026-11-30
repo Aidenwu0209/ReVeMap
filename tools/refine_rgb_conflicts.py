@@ -156,7 +156,11 @@ def protect_doors(
     return combined, sem[combined], new_tags[combined], details
 
 
-def run(native, refined, sensor, output, door_protection=None, natural_semantics=False):
+def run(native, refined, sensor, output, door_protection="assembly_connected", natural_semantics=False,
+        display_policy="observed", semantic_masks=None, primary_trajectory=None, secondary_trajectory=None,
+        grounded_names=None, name_source_masks=None, scene_objects=None):
+    if display_policy not in ("observed", "closed"):
+        raise ValueError("Unknown display policy")
     if door_protection is not None and door_protection not in DOOR_POLICIES:
         raise ValueError("Unknown door protection policy")
     if output.exists():
@@ -233,16 +237,26 @@ def run(native, refined, sensor, output, door_protection=None, natural_semantics
     with TemporaryDirectory(dir=output.parent) as temp:
         dest = Path(temp) / "result"
         dest.mkdir()
-        cloud.write(dest / "map_labeled.ply")
-        np.savez_compressed(dest / "panoptic.npz", semantic=semantic, instance=instance)
-        (dest / "classes.json").write_bytes((refined / "classes.json").read_bytes())
-        if natural_semantics:
+        if display_policy == "observed":
+            from observed_map_product import resolve_observations, scene_evidence, write_default
+            observations = resolve_observations(native, refined, refinement, semantic_masks,
+                                                primary_trajectory, secondary_trajectory)
+            scene_objects = scene_evidence(scene_objects,native,refined,"scene_objects","detections.json")
+            grounded_names = scene_evidence(grounded_names,native,refined,"grounded_names","object_candidates.json")
+            display_record = write_default(dest, native, orig, base, native_classes, classes,
+                                           names, sensor, *observations, grounded_names, name_source_masks, scene_objects)
+        else:
+            cloud.write(dest / "map_labeled.ply")
+            np.savez_compressed(dest / "panoptic.npz", semantic=semantic, instance=instance)
+            (dest / "classes.json").write_bytes((refined / "classes.json").read_bytes())
+        if natural_semantics and display_policy == "closed":
             from natural_semantics import predict as predict_names, write_result
             overlay, labels, objects = predict_names(
                 orig, base, native_classes, classes, names, sensor, trajectory
             )
             write_result(dest, native, base, classes, overlay, labels, objects)
         record = {
+            "status": "completed",
             "GT_used": False,
             "native_seal": digest(native / "PREDICTIONS_SEALED.json"),
             "refined_receipt": digest(refined / "result.json"),
@@ -256,8 +270,15 @@ def run(native, refined, sensor, output, door_protection=None, natural_semantics
             "changed_primary": int((idx < len(orig)).sum()),
             "changed_added": int((idx >= len(orig)).sum()),
             "objects": audit,
-            "outputs": {p.name: digest(p) for p in dest.iterdir()},
+            "outputs": {p.relative_to(dest).as_posix(): digest(p) for p in dest.rglob("*") if p.is_file()},
         }
+        if display_policy == "observed":
+            record["display"] = display_record
+            record["display_policies"] = {name: digest(Path(__file__).with_name(name)) for name in
+                ("observed_semantic_surface.py","multiview_surface_labels.py","observed_map_product.py","bind_grounded_names.py")}
+            if scene_objects is not None:
+                record["display_policies"]["lift_scene_objects.py"] = digest(Path(__file__).with_name("lift_scene_objects.py"))
+                record["display_policies"]["guard_scene_objects.py"] = digest(Path(__file__).with_name("guard_scene_objects.py"))
         if door_protection:
             record["door_objects"] = door_audit
             record["door_protection"] = door_protection
@@ -295,12 +316,24 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, type=Path, required=True, help=help_text)
     parser.add_argument(
         "--protect-doors",
-        choices=DOOR_POLICIES,
+        choices=(*DOOR_POLICIES, "none"),
         nargs="?",
         const="spatial",
+        default="assembly_connected",
         help="Restore witnessed door panels. Assembly modes also reconcile split panel IDs.",
     )
     parser.add_argument("--natural-semantics", action="store_true",
                         help="Export witnessed object names on the refined geometry and archive native crop evidence.")
+    parser.add_argument("--display-policy", choices=("observed","closed"), default="observed",
+                        help="Write the visible observed labels, or reproduce the older closed class output.")
+    parser.add_argument("--semantic-masks",type=Path,help="Native SAM3 semantic directory with FRAMES.json and frames/")
+    parser.add_argument("--primary-trajectory",type=Path,help="Estimated trajectory matching the primary refinement receipt")
+    parser.add_argument("--secondary-trajectory",type=Path,help="Estimated trajectory matching the secondary refinement receipt")
+    parser.add_argument("--grounded-names",type=Path,help="Verified per-scene free-text re-grounding results")
+    parser.add_argument("--name-source-masks",type=Path,help="Original masks used for the free-text prompts, if different")
+    parser.add_argument("--scene-objects",type=Path,help="Recorded full-frame object nominations and independent SAM3 masks")
     args = parser.parse_args()
-    run(args.native, args.refined, args.sensor, args.output, args.protect_doors, args.natural_semantics)
+    run(args.native, args.refined, args.sensor, args.output,
+        None if args.protect_doors=="none" else args.protect_doors, args.natural_semantics,
+        args.display_policy, args.semantic_masks, args.primary_trajectory, args.secondary_trajectory,
+        args.grounded_names, args.name_source_masks,args.scene_objects)

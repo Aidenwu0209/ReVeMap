@@ -55,7 +55,7 @@ class Sensor:
             raise ValueError("Expected a v4 sensor")
         f.seek(length, 1)
         calibration = np.frombuffer(f.read(256), "<f4").reshape(4, 4, 4)
-        _color, depth, cw, ch, w, h, scale, count = struct.unpack(
+        color_format, depth, cw, ch, w, h, scale, count = struct.unpack(
             "<iiIIIIfQ", f.read(36)
         )
         if (
@@ -69,10 +69,14 @@ class Sensor:
         self.k = calibration[2]
         self.shape = h, w
         self.scale = np.array([w / cw, h / ch, w / cw, h / ch])
+        self.color_format = color_format
+        self.color_shape = ch, cw
+        self.color_offsets = []
         self.offsets = []
         for _ in range(count):
             f.seek(80, 1)
             nc, nd = struct.unpack("<QQ", f.read(16))
+            self.color_offsets.append((f.tell(), nc))
             f.seek(nc, 1)
             self.offsets.append((f.tell(), nd))
             f.seek(nd, 1)
@@ -83,6 +87,26 @@ class Sensor:
         return np.frombuffer(zlib.decompress(self.stream.read(size)), "<u2").reshape(
             self.shape
         )
+
+    def color(self, frame):
+        """Return recorded RGB on the registered depth grid."""
+        import cv2
+
+        offset, size = self.color_offsets[frame]
+        self.stream.seek(offset)
+        encoded = np.frombuffer(self.stream.read(size), dtype="u1")
+        if self.color_format == 0:
+            color = encoded.reshape(*self.color_shape, 3)
+        elif self.color_format in (1, 2):
+            decoded = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
+            if decoded is None or decoded.shape[:2] != self.color_shape:
+                raise ValueError("Invalid recorded color frame")
+            color = cv2.cvtColor(decoded, cv2.COLOR_BGR2RGB)
+        else:
+            raise ValueError("Unsupported recorded color encoding")
+        if color.shape[:2] != self.shape:
+            color = cv2.resize(color, self.shape[::-1], interpolation=cv2.INTER_AREA)
+        return color
 
 
 def crop_votes(points, records, expected, camera, poses, label_fn=class_name,

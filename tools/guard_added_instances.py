@@ -95,6 +95,9 @@ def run(source, output, *, sensor=None, primary_trajectory=None, secondary_traje
         cloud.write(dest / "map_labeled.ply")
         np.savez_compressed(dest / "panoptic.npz", semantic=sem, instance=ids)
         (dest / "classes.json").write_bytes((source / "classes.json").read_bytes())
+        if all(provided):
+            for key, path in (("primary_trajectory", primary_trajectory), ("secondary_trajectory", secondary_trajectory)):
+                (dest / (key + ".json")).write_bytes(path.read_bytes())
         record = dict(inputs=inputs,
                       GT_used=False, label_space="ScanNet20", primary_vertices=n,
                       input_appended_vertices=len(keep), appended_measured_vertices=int(keep.sum()),
