@@ -88,6 +88,7 @@ def test_root_ply_archive_and_queries_match_the_selected_physical_layer(
     assert v["instance_id"].tolist() == [20, 0, 21]
     assert v["benchmark_instance_id"].tolist() == [0, 0, 6]
     assert v["native_source_instance_id"].tolist() == [7, 7, 0]
+    assert v["native_source_semantic_id"].tolist() == [3, 3, -1]
     assert v["native_object_id"].tolist() == [7, 0, 0]
     assert np.array_equal(v["red"], base["red"])
     assert json.loads((out / "classes.json").read_bytes())["3"] == "camera"
@@ -95,6 +96,10 @@ def test_root_ply_archive_and_queries_match_the_selected_physical_layer(
         assert np.array_equal(z["semantic"] + 1, v["semantic_id"])
         assert np.array_equal(z["instance"], v["instance_id"])
     export(out, out / "closed.ply", "benchmark")
+    export(out, out / "source.ply", "native")
+    source_points = PlyData.read(out / "source.ply")["vertex"]
+    assert source_points["semantic_id"].tolist() == [3, 3]
+    assert source_points["instance_id"].tolist() == [7, 7]
     assert np.array_equal(
         PlyData.read(out / "closed.ply")["vertex"]["instance_id"], base["instance_id"]
     )

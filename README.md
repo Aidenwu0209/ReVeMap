@@ -175,10 +175,13 @@ GUI 自动记录已完成阶段的检查点，“重新处理”创建新 attemp
 python tools/refine_rgb_conflicts.py --native /data/main/results --refined /data/tight \
     --sensor /data/scene.sens --semantic-masks /data/native/semantic --output /data/named
 python tools/export_semantic_view.py --map /data/named --view objects --output /data/objects.ply
+python tools/export_semantic_view.py --map /data/named --view native --output /data/original_names.ply
 python tools/query_observed_names.py --map /data/named --name monitor --output /data/monitors.ply
 ```
 
 在点云查看器中以顶点颜色打开 `objects.ply`。每个点的颜色对应其可见类别。`benchmark_semantic_id` 与 `benchmark_instance_id` 保存同一点的 ScanNet20 精修结果。`native_source_instance_id` 在原始点前缀上连接到 `native_names.json` 中的命名记录。查询工具可同时找到当前可见类别和有多帧定位证据的自由名称，并报告两者各自的点数以及去重后点数。
+
+`--view native` 在精修后的主图坐标上重现每个原始点的类别和实例。根 PLY 中的 `native_source_semantic_id` 保存原始类别编号，按 `native_classes.json` 解释。仅来自第二张重融地图的点以 -1 标出，原始 unknown 类仍用 0。这样可以直接找出某个原本正确的名称在哪些点被保留、覆盖或找回。
 
 整帧物体发现复用现有 Qwen 与 SAM3。先在 Qwen 环境运行第一条命令，再在 SAM3 环境运行第二条命令，两者从同一份原始 RGB 清单读取图像。把输出中对应场景的目录传给精修命令的 `--scene-objects` 参数，即可将通过三维复核的物体写进普通 PLY。已随原生运行归档到 `evidence/scene_objects/` 的结果会自动载入。逐实例自由名称的独立 SAM3 核验由 `tools/ground_native_names.py` 生成，其 results 目录可通过 `--grounded-names` 载入。
 

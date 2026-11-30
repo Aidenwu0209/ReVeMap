@@ -161,6 +161,7 @@ def write_default(
         ("benchmark_instance_id", "<i4"),
         ("native_object_id", "<i4"),
         ("native_source_instance_id", "<i4"),
+        ("native_source_semantic_id", "<i4"),
         ("display_semantic_id", "<i4"),
         ("grounded_name_id", "<i4"),
     ]
@@ -175,8 +176,10 @@ def write_default(
     output["display_semantic_id"] = output["semantic_id"]
     output["native_object_id"] = 0
     output["native_source_instance_id"] = 0
+    output["native_source_semantic_id"] = -1
     n = len(original)
     output["native_source_instance_id"][:n] = original["instance_id"]
+    output["native_source_semantic_id"][:n] = original["semantic_id"]
     by_name = {normalized(v): k for k, v in display_classes.items()}
     translation = np.zeros(max(map(int, native_classes)) + 1, "i4")
     for k, v in native_classes.items():

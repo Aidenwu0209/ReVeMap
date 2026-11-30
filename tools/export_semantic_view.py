@@ -32,11 +32,18 @@ def export(source, output, view):
         raise FileExistsError(output)
     names = {int(k): v for k, v in json.loads((source / "natural_classes.json").read_bytes()).items()}
     data = PlyData.read(source / "map_natural_labeled.ply")["vertex"].data
+    if view == "native":
+        if "native_source_semantic_id" not in data.dtype.names:
+            raise ValueError("The source semantic IDs were not recorded in this map")
+        data = data[data["native_source_semantic_id"] >= 0]
+        names = {int(k): v for k, v in json.loads((source / "native_classes.json").read_bytes()).items()}
     has_product_fields = "benchmark_semantic_id" in data.dtype.names
     base = data["benchmark_semantic_id"] if has_product_fields else data["semantic_id"]
     visible = base.copy()
     if view == "objects":
         visible[:] = data["display_semantic_id"]
+    elif view == "native":
+        visible = data["native_source_semantic_id"]
     elif view in ("unlabeled", "generic"):
         allowed = {"unknown", "unlabeled"}
         if view == "generic":
@@ -57,7 +64,10 @@ def export(source, output, view):
     benchmark_ids = data["benchmark_instance_id"] if has_product_fields else data["instance_id"]
     result["benchmark_instance_id"] = benchmark_ids
     if has_product_fields:
-        if view == "benchmark":
+        if view == "native":
+            result["instance_id"] = data["native_source_instance_id"]
+            result["native_object_id"] = data["native_source_instance_id"]
+        elif view == "benchmark":
             result["instance_id"] = benchmark_ids
         elif view == "objects":
             result["instance_id"] = data["instance_id"]
@@ -83,7 +93,7 @@ def export(source, output, view):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--map", type=Path, required=True, help="Directory containing map_natural_labeled.ply")
-    parser.add_argument("--view", choices=("objects", "unlabeled", "generic", "benchmark"), default="objects")
+    parser.add_argument("--view", choices=("objects", "unlabeled", "generic", "benchmark", "native"), default="objects")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     export(args.map, args.output, args.view)
