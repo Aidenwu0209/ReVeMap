@@ -4,6 +4,20 @@ RGB-D 多视角语义建图、实例恢复与可解释对象查询。原始 RGB-
 
 扫描设置支持在原版 Qwen3-VL-2B NF4 与全 34 层 GPU 的 Empero 4B Q8 之间切换。配置步骤和接口见[运行中切换对象命名模型](docs/live-naming-models.md)。
 
+## Windows 与 iPad 地图回看
+
+已发布的开放语义地图可在 CPU 工作站直接打开。解压地图包，选择包含各场景子目录的目录或某个单独场景。在项目环境运行以下命令。
+
+```shell
+revemap review "/path/to/extracted/maps"
+```
+
+浏览器可切换 RGB、语义和实例，搜索物体名称或编号，查询空间关系，导出完整点云或单个物体。预览每场最多 16 万点，导出保留原始分辨率。加载按帧封存的物体查询后，在“查看历史观测”输入帧号，可查看截至当时最后一次观察的帧与图像框。
+
+```shell
+revemap review "/path/to/extracted/maps" --memory "/path/to/query/memory.json"
+```
+
 ## 性能验证
 
 SAM3 worker 复用固定文本特征，并以 mmap/assign 降低权重加载的 CPU 内存。[首轮 352 帧对照](docs/performance-20260924.md)后，新增 3 个 ScanNet 的 120 帧窗口和一段完整 1005 帧录制：SAM3 阶段耗时减少 6.28%–6.89%、进程峰值 RSS 降低约 41%，掩码、裁图和固定几何上的融合地图一致。VLM 批处理离线试验虽有提速，但出现名称变化，未启用。验证范围和瓶颈分析见 [多场景与 VLM 报告](docs/performance-multiscene-20260924.md)。

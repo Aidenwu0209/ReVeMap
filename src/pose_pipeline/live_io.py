@@ -11,13 +11,19 @@ BASE_COMMIT = "18ddeca303bf9937e855d3ac3113a90dd852a462"
 def atomic_json(path, value):
     path = Path(path)
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False))
+    temporary.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False), encoding="utf-8")
     temporary.replace(path)
 
 
 def read_json(path, default=None):
     try:
-        return json.loads(Path(path).read_text())
+        data = Path(path).read_bytes()
+        try:
+            return json.loads(data)
+        except UnicodeDecodeError:
+            # Older Windows sessions used the system text encoding.
+            import locale
+            return json.loads(data.decode(locale.getpreferredencoding(False)))
     except FileNotFoundError:
         return {} if default is None else default
 

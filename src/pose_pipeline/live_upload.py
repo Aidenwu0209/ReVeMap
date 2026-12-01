@@ -17,6 +17,21 @@ def durable_json(path, value):
         json.dump(value, f)
         f.flush()
         os.fsync(f.fileno())
+    _commit_file(tmp, path)
+
+
+def _commit_file(tmp, path):
+    """Publish flushed data before acknowledging it to the sender."""
+    if os.name == "nt":
+        from ctypes import WinDLL, WinError, get_last_error
+        from ctypes.wintypes import BOOL, DWORD, LPCWSTR
+        move = WinDLL("kernel32", use_last_error=True).MoveFileExW
+        move.argtypes = (LPCWSTR, LPCWSTR, DWORD)
+        move.restype = BOOL
+        # MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH
+        if not move(str(tmp), str(path), 0x1 | 0x8):
+            raise WinError(get_last_error())
+        return
     os.replace(tmp, path)
     fd = os.open(path.parent, os.O_RDONLY)
     try:
@@ -110,13 +125,7 @@ class UploadStore:
                         raise ValueError('Frame checksum or protocol magic mismatch')
                     f.flush()
                     os.fsync(f.fileno())
-                os.replace(tmp, path)
-                # Persist the directory entry before acknowledging the frame.
-                fd = os.open(root, os.O_RDONLY)
-                try:
-                    os.fsync(fd)
-                finally:
-                    os.close(fd)
+                _commit_file(tmp, path)
             finally:
                 tmp.unlink(missing_ok=True)
             return {'index': index, 'sha256': frame['sha256']}

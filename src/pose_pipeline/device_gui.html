@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Scan · 空间扫描</title><style>
 :root{color-scheme:dark;--bg:#000;--panel:#1c1c1e;--side:#121212;--line:rgba(255,255,255,.08);--text:#f5f5f7;--muted:rgba(255,255,255,.55);--green:#30d158;--red:#ff453a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif}button,select,input{font:inherit}button,a,select{-webkit-tap-highlight-color:transparent}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:default;opacity:.35}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}a{color:inherit;text-decoration:none}[hidden]{display:none!important}h1,h2,h3,p{margin:0}h1{font-size:20px;letter-spacing:-.5px}h2{font-size:18px;letter-spacing:-.3px}h3{font-size:14px;font-weight:600}.sub{font-size:12px;color:var(--muted)}.app-header{height:76px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px}.brand svg{width:27px;height:30px;color:var(--green);fill:none;stroke:currentColor;stroke-width:1.5}.brand .sub{font-size:11px}.tabs,.segmented{display:inline-flex;padding:4px;gap:3px;border:1px solid var(--line);border-radius:25px;background:#ffffff0b}.tabs button,.segmented button{border:0;color:var(--muted);background:transparent;border-radius:22px;padding:8px 20px;font-size:13px;font-weight:600;white-space:nowrap}.tabs button[aria-selected="true"],.segmented button[aria-pressed="true"]{color:var(--text);background:#ffffff20;box-shadow:0 1px 5px #0004}.tabs button{min-width:98px}.header-state{color:var(--green);font-size:12px;display:flex;align-items:center;gap:7px}.status-dot{width:7px;height:7px;border-radius:50%;background:currentColor}.workspace{max-width:1920px;margin:auto}.toolbar{padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:20px}.status{font-size:21px;letter-spacing:-.5px;font-weight:600}.toolbar .sub{margin-top:5px;max-width:690px}.actions{display:flex;gap:8px;flex-shrink:0}.button,.download{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:9px 16px;border:1px solid var(--line);border-radius:22px;background:#ffffff0c;color:var(--text);font-weight:600;font-size:13px;white-space:nowrap}.button.primary{background:var(--green);border-color:var(--green);color:#06280f}.button.stop{background:#ff453a1c;color:#ff6961;border-color:#ff453a3b}.button.quiet{background:transparent;color:var(--muted)}.back-link{display:inline-block;font-size:12px;color:var(--green);margin-bottom:6px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:calc(100dvh - 180px)}.viewer-area{min-width:0;position:relative;background:#000;display:flex;flex-direction:column}.viewer{flex:1;height:calc(100dvh - 180px);min-height:480px;position:relative;overflow:hidden;isolation:isolate;background:#000}.side{padding:18px;display:flex;flex-direction:column;gap:16px;background:var(--side);border-left:1px solid var(--line);max-height:calc(100dvh - 180px);overflow-y:auto;scrollbar-width:thin}.card{padding:14px;background:var(--panel);border-radius:20px;border:1px solid rgba(255,255,255,.06);min-width:0}.card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.card-heading .sub{font-variant-numeric:tabular-nums}.view-switch{padding:4px;border-radius:12px;width:230px}.view-switch button{flex:1;padding:6px 10px;border-radius:9px;font-size:12px}.preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.preview-title{font-size:11px;color:var(--muted);margin-bottom:7px;display:flex;justify-content:space-between}.imagebox{aspect-ratio:4/3;border-radius:11px;overflow:hidden;background:#080808;position:relative}.imagebox img{width:100%;height:100%;object-fit:contain;display:block}.imagebox img:not([src]){visibility:hidden}.imagebox:has(img:not([src])):after{content:'等待画面';position:absolute;inset:0;display:grid;place-items:center;color:#636366;font-size:11px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:17px 12px}.metric label{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}.metric b{font-size:19px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}.metric small{font-size:11px;color:var(--muted)}.object-switch{width:100%;border-radius:11px;margin-bottom:10px}.object-switch button{flex:1;padding:6px;border-radius:8px;font-size:12px}.objects-hint{font-size:11px;color:var(--muted);margin-bottom:10px}.object-list{max-height:238px;overflow-y:auto;scrollbar-width:thin}.object-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;background:none;color:var(--text);border-radius:10px;text-align:left;margin-bottom:3px}.object-row[aria-pressed="true"]{background:#30d1581f}.object-swatch{width:8px;height:28px;border-radius:3px;flex-shrink:0}.object-copy{flex:1;min-width:0}.object-name{font-size:13px;font-weight:500;overflow-wrap:anywhere}.object-meta{font-size:11px;color:var(--muted);margin-top:2px}.object-mark{color:var(--green);font-size:17px;min-width:17px}.object-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:12px;color:var(--green)}.link-button{border:0;background:none;padding:2px;color:var(--green);font-size:12px}.selection-bar{padding:14px 20px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}.selection-title{min-width:0}.selection-title strong{font-size:14px;display:block;overflow-wrap:anywhere}.selection-title .sub{margin-top:3px;font-variant-numeric:tabular-nums}.selection-actions{display:flex;gap:8px;flex-shrink:0}.selection-actions .button,.selection-actions .download{padding:8px 12px;font-size:12px}.stages{display:flex;gap:5px;margin-top:12px}.stage{flex:1;min-width:0;padding-top:7px;border-top:3px solid #3a3a3c;color:var(--muted);font-size:10px;white-space:nowrap;text-align:center}.stage.active{border-color:var(--green);color:var(--green)}.stage.done{border-color:#30d15877;color:#ffffffaa}#progressLabel,#backlog{font-size:12px;color:var(--muted)}#backlog{margin-top:9px;font-size:11px}#optsRow summary{cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}#optsRow summary::-webkit-details-marker{display:none}#optsRow summary:after{content:'＋';color:var(--muted)}#optsRow[open] summary:after{content:'−'}.settings{padding-top:15px;display:flex;flex-direction:column;gap:14px}.setting label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.setting select{width:100%;max-width:100%;background:#2c2c2e;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:9px;font-size:12px}.check-setting{display:flex;align-items:center;gap:8px;font-size:12px}.check-setting input{accent-color:var(--green)}.path{font:10px/1.5 ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}.downloads{display:flex;gap:8px}.downloads a{flex:1}#notice{display:none;margin:0 26px 18px;padding:12px 16px;border:1px solid #ff9f0a33;background:#ff9f0a14;border-radius:14px;color:#ffd4a0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.records-page{max-width:1000px;padding:30px 26px 50px;margin:auto}.records-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.records-heading h2{font-size:25px;margin-bottom:4px}.record-list{padding:0;overflow:hidden}.record-row{display:flex;align-items:center;gap:13px;padding:17px 18px;border-bottom:1px solid var(--line)}.record-row:last-child{border-bottom:0}.record-row:hover{background:#ffffff07}.record-bar{width:12px;height:36px;border-radius:6px;flex-shrink:0}.record-copy{min-width:0;flex:1}.record-title{font-size:14px;font-weight:500;display:flex;align-items:center;flex-wrap:wrap;gap:8px}.record-tag{font-size:10px;color:var(--muted);background:#ffffff14;padding:2px 6px;border-radius:20px}.record-meta{font-size:12px;color:var(--muted);margin-top:4px}.record-chevron{font-size:23px;color:#636366}.empty-records{padding:64px 20px;text-align:center;color:var(--muted)}.empty-records strong{display:block;color:var(--text);font-size:16px;margin-bottom:7px}
@@ -15,7 +15,10 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.viewer-top{positi
 #airCursor.holding{background:#30d15850;box-shadow:0 0 0 8px #30d15818,0 0 30px #30d15870}
 #airCursor.needs-open{border-color:#ff9f0a;box-shadow:0 0 0 5px #ff9f0a18}
 @media(prefers-reduced-motion:reduce){#airCursor{transition:none}}
-</style></head><body>
+.review .camera-card,.review .progress-card,.review #optsRow,.review #dlTraj,.review .metric:nth-child(-n+3),.review .metric:nth-child(5){display:none!important}
+.review #status,.record-title{overflow-wrap:anywhere}.review .status{font-size:clamp(18px,3vw,28px)}
+#objectSearch{margin:2px 0 8px}.review .record-row:focus-visible,.object-row:focus-visible{outline:2px solid #8fc6ff;outline-offset:-2px}
+</style></head><body data-mode="capture">
 <header class="app-header"><div class="brand"><svg viewBox="0 0 28 32" aria-hidden="true"><path d="M14 2 26 9v14l-12 7L2 23V9Zm-12 7 12 7 12-7M14 16v14M14 2v14"/></svg><div><h1 id="pageTitle">Scan</h1><div class="sub">空间扫描</div></div></div><nav class="tabs" aria-label="页面"><button id="navScan" aria-selected="true">扫描</button><button id="navRecords" aria-selected="false">记录</button></nav><div class="header-state"><span class="status-dot"></span><span id="mode">RGB-D</span></div></header>
 <main id="scanPage" class="workspace"><div class="toolbar"><div><a id="backToRecords" class="back-link" href="/?page=records" hidden>‹ 扫描记录</a><div class="status" id="status">准备扫描</div><div class="sub" id="hint">开始扫描，记录眼前的三维空间。</div><a id="resultRecordLink" class="back-link" href="/?page=records" hidden>扫描已完成，前往记录查看结果 ›</a></div><div class="actions" id="scanActions"><button class="button primary" id="start">开始扫描</button><button class="button stop" id="stop" disabled>停止并建图</button><button class="button quiet" id="cancel" disabled>取消</button></div></div>
 <div id="notice" role="alert"></div><div class="layout"><div class="viewer-area"><section class="viewer" aria-label="3D viewer"><canvas id="view"></canvas><div id="airCursor" aria-hidden="true"></div>
@@ -26,9 +29,9 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.viewer-top{positi
 <div class="point-controls" role="group" aria-label="点大小"><label data-zh="点大小" data-en="Point size">点大小</label><button id="psm" aria-label="减小点" title="减小点"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><output id="psv">2.0</output><button id="psi" aria-label="增大点" title="增大点"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button></div></div></section>
 <div id="selectedBar" class="selection-bar" hidden><div class="selection-title"><strong id="selectedTitle"></strong><div id="selectedDimensions" class="sub"></div></div><div class="selection-actions"><button id="isolateObject" class="button primary">单独查看</button><a id="exportObject" class="download">导出物体 PLY</a><button id="clearObject" class="button quiet" aria-label="取消选择">✕</button></div></div></div>
 <aside class="side" aria-label="扫描详情"><section class="card view-card" hidden><div class="card-heading"><h3>地图显示</h3></div><div class="segmented view-switch" role="group" aria-label="地图显示"><button data-view="semantic_id" aria-pressed="true">语义</button><button data-view="instance_id" aria-pressed="false">实例</button><button data-view="rgb" aria-pressed="false">原色</button></div><select id="mapView" hidden aria-label="地图显示"><option value="semantic_id">语义</option><option value="instance_id">实例</option><option value="rgb">原色</option></select></section>
-<section id="objectsCard" class="card objects-card" hidden><div class="card-heading"><h3>探索物体</h3><button id="retryObjects" class="link-button" hidden>重试</button></div><div class="segmented object-switch" role="group" aria-label="物体分组"><button data-group="class" aria-pressed="true">类别</button><button data-group="instance" aria-pressed="false">实例</button></div><div id="objectFilter" class="object-filter" hidden><span id="objectFilterLabel"></span><button id="clearFilter" class="link-button">查看全部</button></div><p id="objectsHint" class="objects-hint">点选高亮，再单独查看三维点云。</p><div id="objectList" class="object-list"></div></section>
+<section id="objectsCard" class="card objects-card" hidden><div class="card-heading"><h3>探索物体</h3><button id="retryObjects" class="link-button" hidden>重试</button></div><div class="segmented object-switch" role="group" aria-label="物体分组"><button data-group="class" aria-pressed="true">类别</button><button data-group="instance" aria-pressed="false">实例</button><button data-group="term" aria-pressed="false" hidden>观察名称</button></div><div id="objectFilter" class="object-filter" hidden><span id="objectFilterLabel"></span><button id="clearFilter" class="link-button">查看全部</button></div><p id="objectsHint" class="objects-hint">点选高亮，再单独查看三维点云。</p><input id="objectSearch" type="search" aria-label="搜索物体" placeholder="搜索名称或编号" style="box-sizing:border-box;width:100%;padding:9px;border:1px solid #555;border-radius:8px;color:inherit;background:#29292e"><div id="objectList" class="object-list"></div></section>
 <section class="card camera-card"><div class="card-heading"><h3>相机画面</h3><span id="cameraLiveStatus">录制画面</span></div><div class="preview-grid"><div><div class="preview-title">彩色<span>RGB</span></div><div class="imagebox"><img id="color" alt="实际采集的彩色画面"></div></div><div><div class="preview-title">深度<span>0–4.5 m</span></div><div class="imagebox"><img id="depth" alt="实际采集的深度画面"></div></div></div></section>
-<section class="card"><div class="card-heading"><h3>扫描概况</h3></div><div class="metrics"><div class="metric"><label>帧数</label><b id="frames">0</b></div><div class="metric"><label>采集时长</label><b id="elapsed">00:00</b></div><div class="metric"><label>平均帧率</label><b id="fps">—</b> <small>fps</small></div><div class="metric"><label>地图点数</label><b id="totalPoints">—</b></div><div class="metric"><label>有效深度</label><b id="validDepth">—</b></div><div class="metric"><label>实例</label><b id="instanceCount">—</b></div></div></section>
+<section class="card"><div class="card-heading"><h3 id="scanSummary">扫描概况</h3></div><div class="metrics"><div class="metric"><label>帧数</label><b id="frames">0</b></div><div class="metric"><label>采集时长</label><b id="elapsed">00:00</b></div><div class="metric"><label>平均帧率</label><b id="fps">—</b> <small>fps</small></div><div class="metric"><label>地图点数</label><b id="totalPoints">—</b></div><div class="metric"><label>有效深度</label><b id="validDepth">—</b></div><div class="metric"><label>实例</label><b id="instanceCount">—</b></div></div></section>
 <section class="card progress-card"><div class="card-heading"><h3>处理进度</h3><span class="sub" id="stageStatus">等待扫描</span></div><p id="progressLabel">扫描时预览，停止后生成完整地图。</p><div class="stages"><div class="stage" data-stage="capture">采集</div><div class="stage" data-stage="dense">轨迹</div><div class="stage" data-stage="graph">优化</div><div class="stage" data-stage="refill">回填</div><div class="stage" data-stage="fusion">融合</div></div><div id="backlog" hidden></div></section>
 <details id="optsRow" class="card"><summary>扫描设置</summary><div class="settings"><div class="setting"><label for="vlm">命名模型</label><select id="vlm"><option value="qwen3vl_2b_nf4">qwen3vl_2b_nf4</option></select></div><div class="setting"><label for="schedule">处理方式</label><select id="schedule"><option value="serial">分开运行</option><option value="parallel">阶段并行</option></select></div><label class="check-setting"><input id="refine" type="checkbox" checked>多视角补全</label><p class="sub">补全可增加处理时间。正在处理的扫描保留原设置。</p><div class="path" id="path"></div></div></details>
 <section id="downloads" class="card" hidden><div class="card-heading"><h3>保存结果</h3></div><div class="downloads"><a class="download" id="dlPly">点云 PLY</a><a class="download" id="dlTraj">相机轨迹</a></div></section></aside></div></main>
@@ -36,10 +39,11 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.viewer-top{positi
 <script>
 'use strict';
 const $=id=>document.getElementById(id),token='__TOKEN__';
-const query=new URLSearchParams(location.search),SID=query.get('session'),BASE=SID?('/s/'+encodeURIComponent(SID)):'',READONLY=!!SID,EMBED=query.has('embed');
+const REVIEW=document.body.dataset.mode==='review';
+const query=new URLSearchParams(location.search),SID=query.get('session'),BASE=SID?('/s/'+encodeURIComponent(SID)):'',READONLY=!!SID||REVIEW,EMBED=query.has('embed');
 let currentSessionId=SID||null,sessionGeneration=0,page='scan',previewStamp='';
 const sessionBase=()=>currentSessionId?'/s/'+encodeURIComponent(currentSessionId):'';
-const sessionId=s=>SID||(s.session?String(s.session).split('/').filter(Boolean).pop():null);
+const sessionId=s=>SID||s.session_id||(s.session?String(s.session).split(/[\\/]/).filter(Boolean).pop():null);
 let LANG=(new URLSearchParams(location.search)).get('lang')==='en'?'en':'zh';
 const T=(z,e)=>LANG==='en'?e:z;
 if(EMBED)document.body.classList.add('embed');
@@ -124,6 +128,12 @@ $('expandIcon').style.display=isFullscreen?'none':'';$('collapseIcon').style.dis
 requestAnimationFrame(draw);
 }
 function applyLanguage(){
+$('objectSearch').placeholder=T('搜索名称或编号','Search by name or ID');$('objectSearch').setAttribute('aria-label',$('objectSearch').placeholder);
+for(const [selector,zh,en] of [
+ ['#navScan','扫描','Scan'],['#navRecords','记录','Records'],['#backToRecords','‹ 扫描记录','‹ Records'],['#recordsPage h2','扫描记录','Map records'],['#refreshRecords','↻ 刷新','↻ Refresh'],['.brand .sub','空间扫描','Spatial mapping'],['.view-card h3','地图显示','Map view'],['#objectsCard h3','探索物体','Explore objects'],['[data-view=semantic_id]','语义','Semantic'],['[data-view=instance_id]','实例','Instances'],['[data-view=rgb]','原色','RGB'],['[data-group=class]','类别','Classes'],['[data-group=instance]','实例','Instances'],['[data-group=term]','观察名称','Observed terms'],['#clearFilter','查看全部','Show all'],['#retryObjects','重试','Retry'],['#downloads h3','保存结果','Downloads'],['#dlPly','点云 PLY','Full point cloud'],['#dlTraj','相机轨迹','Camera trajectory'],['#exportObject','导出物体 PLY','Export object PLY'],['#scanSummary','扫描概况','Scan details']
+]){const node=document.querySelector(selector);node.textContent=T(zh,en);}
+document.querySelectorAll('.metric label').forEach((n,i)=>n.textContent=T(['帧数','采集时长','平均帧率','地图点数','有效深度','实例'][i],['Frames','Duration','Frame rate','Map points','Valid depth','Instances'][i]));
+window.translateScanQuery?.();
 document.documentElement.lang=LANG==='en'?'en':'zh-CN';
 document.querySelectorAll('[data-zh][data-en]').forEach(el=>el.textContent=LANG==='en'?el.dataset.en:el.dataset.zh);
 for(const [id,z,e] of [['psm','减小点','Smaller points'],['psi','增大点','Larger points']]){const el=$(id);el.title=T(z,e);el.setAttribute('aria-label',T(z,e))}
@@ -145,7 +155,7 @@ window.scanViewer={configure(settings){const next=settings.language==='en'?'en':
 new ResizeObserver(()=>requestAnimationFrame(draw)).observe(canvas);
 // Completed scans use a single immutable buffer. Selection and colour stay local.
 let objectData=null, objectCatalog=null, objectLoad=null, objectFailedAt=0, objectUnsupported=false;
-let queryHighlights=null;
+let queryHighlights=null,termLabels=null;
 let nativeSelectionKey='';
 let objectSelection=null, objectIsolated=false, objectMode='semantic_id';
 let objectStateKey='',sceneCamera=null,objectError='';
@@ -156,7 +166,7 @@ if(objectLink){objectSelection={kind:objectLink[1],id:Number(objectLink[2]),titl
 if(['rgb','semantic_id','instance_id'].includes(objectQuery.get('color')))objectMode=objectQuery.get('color');
 function cameraState(){return {center:[...center],scale,yaw,pitch,pan:[...pan],zoom,bounds}}
 function restoreCamera(c){if(!c)return;({center,scale,yaw,pitch,pan,zoom,bounds}=c)}
-function selectedPoint(data,i){if(queryHighlights!==null)return queryHighlights.has(data[i+7]);return !objectSelection||data[i+(objectSelection.kind==='class'?6:7)]===objectSelection.id}
+function selectedPoint(data,i){if(queryHighlights!==null)return queryHighlights.has(data[i+7]);return !objectSelection||(objectSelection.kind==='term'?termLabels?.[i/8]:data[i+(objectSelection.kind==='class'?6:7)])===objectSelection.id}
 function objectLabel(){return objectSelection?.title||T('三维点云','3D point cloud')}
 function updateObjectCaption(){
  if(window.surfaceViewer?.caption())return;
@@ -205,18 +215,26 @@ async function loadObjects(){
  objectLoad=(async()=>{
   try{
    $('pointCount').textContent=T('正在载入可选取点云…','Loading selectable cloud…');
-   const meta=await fetch(base+'/api/objects');
+   const meta=await fetch(base+'/api/objects?max_points=160000');
    if(generation!==sessionGeneration)return;
    if(meta.status===404||meta.status===422){objectUnsupported=true;renderObjects();await loadCloud(lastState?.cloud?.revision);return}
    if(!meta.ok)throw Error('catalog '+meta.status);
    const catalog=await meta.json();
    if(catalog.stride!==8||catalog.format!=='xyz_rgb_semantic_instance_float32_le')throw Error('format');
-   const response=await fetch(base+'/objects.bin?revision='+encodeURIComponent(catalog.revision));
+   const response=await fetch(base+'/objects.bin?max_points=160000&revision='+encodeURIComponent(catalog.revision));
    if(!response.ok)throw Error('cloud '+response.status);
    const data=new Float32Array(await response.arrayBuffer());
    if(generation!==sessionGeneration)return;
-   if(data.length!==catalog.points*8||!data.length)throw Error('length');
-   objectCatalog=catalog;objectData=data;objectError='';
+   if(data.length!==(catalog.preview_points??catalog.points)*8||!data.length)throw Error('length');
+   let terms=null;
+   if(REVIEW&&catalog.terms?.length){
+     const labels=await fetch(base+'/term-ids.bin?max_points=160000&revision='+encodeURIComponent(catalog.revision));
+     if(!labels.ok)throw Error('term labels '+labels.status);
+     terms=new Int32Array(await labels.arrayBuffer());
+     if(terms.length!==data.length/8)throw Error('term label length');
+     if(generation!==sessionGeneration)return;
+   }
+   termLabels=terms;objectCatalog=catalog;objectData=data;objectError='';
    if(objectMode==='rgb'&&!catalog.rgb_available)objectMode='semantic_id';
    if(objectSelection){const row=selectedObjectRow();if(row)objectSelection.title=objectTitle(row,objectSelection.kind)}
    rebuildObjects();renderObjects();syncViewControls();
@@ -349,15 +367,15 @@ function touchOverridesAir(){
 }
 
 const labels=()=>({idle:T('准备扫描','Idle'),starting:T('正在连接设备','Connecting'),recording:T('扫描进行中','Scanning'),stopping:T('正在保存扫描','Saving scan'),mapping:T('正在生成最终地图','Building final map'),completed:T('最终地图已生成','Final map ready'),captured:T('采集数据已保存','Capture saved'),incomplete:T('扫描未完成','Incomplete'),failed:T('本次扫描未完成','Scan failed'),cancelled:T('已取消，数据已保留','Cancelled, data kept'),cancelling:T('正在取消','Cancelling'),active:T('进行中','Active')});
-const modeLabel=mode=>({wireless:'无线 Orbbec',ipad:'iPad LiDAR',replay:'RGB-D 回放',demo:'数据集演示',camera:'相机扫描'}[mode]||'RGB-D');
+const modeLabel=mode=>({published:T('开放语义地图','Open map'),wireless:'无线 Orbbec',ipad:'iPad LiDAR',replay:'RGB-D 回放',demo:'数据集演示',camera:'相机扫描'}[mode]||'RGB-D');
 function sessionName(id){const m=String(id||'').match(/^scan_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/);return m?`${m[1]}年${m[2]}月${m[3]}日 ${m[4]}:${m[5]}:${m[6]}`:id||'扫描'}
 function resetSession(id){
  stopAirHold();finishAirTransition();airNeedsOpen=true;
  window.surfaceViewer?.reset();
  currentSessionId=id;sessionGeneration++;previewStamp='';cloudRevision=null;pointN=0;bounds=null;fitPending=false;
  center=[0,0,0];scale=1;yaw=.35;pitch=-.2;pan=[0,0];zoom=1;
- objectData=null;objectCatalog=null;objectLoad=null;objectFailedAt=0;objectUnsupported=false;
- objectSelection=null;queryHighlights=null;objectIsolated=false;objectStateKey='';sceneCamera=null;objectError='';
+ objectData=null;termLabels=null;objectCatalog=null;objectLoad=null;objectFailedAt=0;objectUnsupported=false;
+ objectSelection=null;queryHighlights=null;objectIsolated=false;objectStateKey='';sceneCamera=null;objectError='';$('objectSearch').value='';
  objectMode='semantic_id';objectGrouping='class';objectClassFilter=null;objectListKey='';
  loadCloud.busy=null;loadCloud.last=null;loadCloud.at=0;
  $('empty').style.display='flex';$('pointCount').textContent=pointCountText();
@@ -421,29 +439,33 @@ async function changeView(mode){touchOverridesAir();
 $('mapView').onchange=()=>changeView($('mapView').value);
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>changeView(button.dataset.view));
 function objectTitle(row,kind){const name=row.vlm_name&&row.vlm_name!=='unknown'?row.vlm_name:row.semantic_name;return (name||'未分类')+(kind==='instance'?' · #'+row.label_id:'')}
-function selectedObjectRow(){return objectSelection?(objectSelection.kind==='class'?objectCatalog?.classes:objectCatalog?.instances)?.find(row=>row.label_id===objectSelection.id):null}
+function selectedObjectRow(){return objectSelection?(objectSelection.kind==='term'?objectCatalog?.terms:objectSelection.kind==='class'?objectCatalog?.classes:objectCatalog?.instances)?.find(row=>row.label_id===objectSelection.id):null}
 function objectColour(id){return 'rgb('+[73,151,199].map(multiplier=>id>0?50+id*multiplier%206:115).join(',')+')'}
+$('objectSearch').oninput=renderObjects;
 function renderSelection(){
  const row=selectedObjectRow();$('selectedBar').hidden=!row||EMBED;
  if(!row)return;
  $('selectedTitle').textContent=objectTitle(row,objectSelection.kind);
  const dimensions=Array.isArray(row.size_m)?row.size_m.map(value=>Number(value).toFixed(2)).join(' × ')+' m':'';
- $('selectedDimensions').textContent=[row.semantic_name?'语义：'+row.semantic_name:'',dimensions].filter(Boolean).join(' · ');
- $('isolateObject').textContent=objectIsolated?'回到场景':'单独查看';
+ $('selectedDimensions').textContent=[objectSelection.kind==='term'?T('跨视角观察区域','Cross-view observation region'):row.semantic_name?T('语义：','Class: ')+row.semantic_name:'',dimensions].filter(Boolean).join(' · ');
+ $('isolateObject').textContent=objectIsolated?T('回到场景','Return to scene'):T('单独查看','Isolate object');
  $('exportObject').href=sessionBase()+'/object.ply?kind='+objectSelection.kind+'&id='+objectSelection.id;
  $('exportObject').download=currentSessionId+'_'+objectSelection.kind+'_'+objectSelection.id+'.ply';
 }
 function renderObjects(){
+ document.querySelector('[data-group=term]').hidden=!termLabels;
  $('objectsCard').hidden=lastState?.status!=='completed';
  $('retryObjects').hidden=!objectError&&!objectUnsupported;
  document.querySelectorAll('[data-group]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.group===objectGrouping)));
  const category=objectClassFilter===null?null:objectCatalog?.classes.find(row=>row.semantic_id===objectClassFilter);
  $('objectFilter').hidden=!category;$('objectFilterLabel').textContent=category?objectTitle(category,'class'):'';
- $('objectsHint').textContent=objectError||(objectUnsupported?'此记录没有可选取的物体数据。':!objectCatalog?'正在加载物体…':'点选高亮，再单独查看三维点云。');
- const key=JSON.stringify([objectCatalog?.revision,objectGrouping,objectClassFilter,objectSelection?.kind,objectSelection?.id,objectUnsupported]);
+ $('objectsHint').textContent=objectError||(objectUnsupported?T('此记录没有可选取的物体数据。','No selectable objects.'):!objectCatalog?T('正在加载物体…','Loading objects…'):T('点选高亮，再单独查看三维点云。','Select an object to highlight or isolate it.'));
+ const search=$('objectSearch').value.trim().toLocaleLowerCase();
+ const key=JSON.stringify([LANG,search,objectCatalog?.revision,objectGrouping,objectClassFilter,objectSelection?.kind,objectSelection?.id,objectUnsupported]);
  if(key!==objectListKey){
   objectListKey=key;
-  const rows=objectGrouping==='class'?(objectCatalog?.classes||[]):(objectCatalog?.instances||[]).filter(row=>objectClassFilter===null||row.semantic_id===objectClassFilter);
+  const grouped=objectGrouping==='term'?(objectCatalog?.terms||[]):objectGrouping==='class'?(objectCatalog?.classes||[]):(objectCatalog?.instances||[]).filter(row=>objectClassFilter===null||row.semantic_id===objectClassFilter);
+  const rows=grouped.filter(row=>!search||[objectTitle(row,objectGrouping),row.semantic_name,String(row.label_id)].join(' ').toLocaleLowerCase().includes(search));
   const elements=rows.map(row=>{
    const button=document.createElement('button');button.className='object-row';button.type='button';
    const selected=objectSelection?.kind===objectGrouping&&objectSelection.id===row.label_id;
@@ -451,13 +473,13 @@ function renderObjects(){
    const swatch=document.createElement('span');swatch.className='object-swatch';swatch.style.background=objectColour(objectGrouping==='class'?row.semantic_id:row.label_id);
    const copy=document.createElement('span');copy.className='object-copy';
    const name=document.createElement('span');name.className='object-name';name.textContent=objectTitle(row,objectGrouping);name.style.display='block';
-   const meta=document.createElement('span');meta.className='object-meta';meta.style.display='block';meta.textContent=(row.semantic_name?'语义：'+row.semantic_name+' · ':'')+Number(row.point_count||0).toLocaleString()+' 点';
+   const meta=document.createElement('span');meta.className='object-meta';meta.style.display='block';meta.textContent=(objectGrouping!=='term'&&row.semantic_name?T('语义：','Class: ')+row.semantic_name+' · ':'')+Number(row.point_count||0).toLocaleString() + T(' 点',' points');
    copy.append(name,meta);const mark=document.createElement('span');mark.className='object-mark';mark.textContent=selected?'✓':'⌖';
    button.append(swatch,copy,mark);
    const kind=objectGrouping;button.onclick=()=>{touchOverridesAir();queryHighlights=null;objectSelection={kind,id:row.label_id,title:objectTitle(row,kind)};rebuildObjects();renderObjects()};
    return button;
   });
-  if(objectCatalog&&!rows.length){const empty=document.createElement('p');empty.className='sub';empty.textContent='没有已标注的物体';elements.push(empty)}
+  if(objectCatalog&&!rows.length){const empty=document.createElement('p');empty.className='sub';empty.textContent=search?T('没有匹配的物体','No matching objects'):T('没有已标注的物体','No labeled objects');elements.push(empty)}
   $('objectList').replaceChildren(...elements);
  }
  renderSelection();
@@ -477,14 +499,14 @@ function render(state){
  state=scanPageState(state);
  $('resultRecordLink').hidden=!state.resultInRecords;
  $('resultRecordLink').textContent=state.recordOutcome==='completed'?'扫描已完成，前往记录查看结果 ›':'扫描已结束，前往记录查看详情 ›';
- const id=sessionId(state);if(id!==currentSessionId)resetSession(id);
+ const id=sessionId(state);if(id!==currentSessionId||(lastState?.scene_context&&state.scene_context!==lastState.scene_context))resetSession(id);
  lastState=state;updateEmpty(state);
  const active=['starting','recording','stopping','mapping','cancelling'].includes(state.status),completed=state.status==='completed';
  if(state.options&&(active||READONLY)){for(const key of ['vlm','schedule'])if(state.options[key])$(key).value=state.options[key];if(typeof state.options.refine==='boolean')$('refine').checked=state.options.refine}
  $('scanActions').hidden=READONLY;$('backToRecords').hidden=!READONLY;
  syncActions(state);
- $('status').textContent=READONLY?sessionName(currentSessionId):labels()[state.status]||state.status;
- $('mode').textContent=modeLabel(state.mode);document.title=READONLY?'Scan · '+sessionName(currentSessionId):'Scan · '+modeLabel(state.mode);
+ $('status').textContent=READONLY?(state.display_name||sessionName(currentSessionId)):labels()[state.status]||state.status;
+ $('mode').textContent=modeLabel(state.mode);document.title=REVIEW&&!SID?T('ReVeMap · 地图库','ReVeMap · Map library'):READONLY?'Scan · '+(state.display_name||sessionName(currentSessionId)):'Scan · '+modeLabel(state.mode);
  $('hint').textContent=state.status==='mapping'?'原始数据已保存，正在生成最终地图。':completed?'选择物体查看细节，或保存完整点云与相机轨迹。':state.status==='starting'?'正在连接'+(state.mode==='wireless'?'无线采集主机':'采集设备')+'，等待 RGB-D 数据。':state.status==='idle'?'点击开始扫描连接'+(state.mode==='wireless'?'无线 Orbbec':'采集设备')+'；停止后生成最终地图。':READONLY?(labels()[state.status]||state.status):'缓慢移动相机，从不同角度覆盖场景。';
  const capture=state.capture||{},preview=state.preview||{},mapping=state.mapping||{};
  $('frames').textContent=Number(capture.frames||0).toLocaleString();$('fps').textContent=Number.isFinite(capture.fps)?capture.fps.toFixed(1):'—';
@@ -505,6 +527,7 @@ function render(state){
  $('path').textContent=state.session||'';syncViewControls();renderObjects();updateObjectCaption();
  const stamp=currentSessionId+':'+capture.frames;
  if(READONLY&&capture.frames&&!EMBED&&stamp!==previewStamp){previewStamp=stamp;setCameraImages(sessionBase()||BASE,capture.frames)}
+ if(REVIEW){$('hint').textContent=T('选择开放类别或实例，查看原色与语义。','Select a class or instance to inspect its RGB and semantic map.');$('frames').textContent='—';$('elapsed').textContent='—';}
  syncCameraPreview();
 }
 function canStandby(){return !READONLY&&!EMBED&&lastState?.mode==='wireless'&&!['starting','recording','stopping','cancelling'].includes(lastState?.status)}
@@ -564,25 +587,28 @@ function setPage(next){
  $('navScan').setAttribute('aria-selected',String(page==='scan'&&!READONLY));$('navRecords').setAttribute('aria-selected',String(page==='records'||READONLY));
  if(page==='records')loadSessions();else requestAnimationFrame(draw);
 }
-$('navScan').onclick=()=>{if(READONLY)location.assign('/');else setPage('scan')};
+$('navScan').onclick=()=>{if(READONLY)location.assign('/?lang='+LANG);else setPage('scan')};
 $('navRecords').onclick=()=>setPage('records');$('resultRecordLink').onclick=event=>{event.preventDefault();setPage('records')};$('refreshRecords').onclick=()=>loadSessions();
+let recordsSignature='';
 async function loadSessions(){
  if(recordsLoading)return;recordsLoading=true;recordsLoadedAt=Date.now();$('refreshRecords').disabled=true;
  try{
   const response=await fetch('/api/sessions',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);
   const result=await response.json();if(!Array.isArray(result.sessions))throw Error('Invalid sessions');
-  $('recordsCount').textContent=result.sessions.length+' 次扫描';
+  $('recordsCount').textContent=result.sessions.length+T(' 条记录',' records');
+  const signature=JSON.stringify([LANG,result.sessions]);if(signature===recordsSignature)return;
+  recordsSignature=signature;
   const rows=result.sessions.map(record=>{
-   const link=document.createElement('a');link.className='record-row';link.href='/?session='+encodeURIComponent(record.id);
+   const link=document.createElement('a');link.className='record-row';if(!record.unavailable)link.href='/?session='+encodeURIComponent(record.id)+'&lang='+LANG;else link.setAttribute('aria-disabled','true');
    const bar=document.createElement('span');bar.className='record-bar';bar.style.background=record.status==='completed'?'var(--green)':record.status==='active'?'#0a84ff':record.status==='failed'?'var(--red)':record.status==='captured'||record.status==='incomplete'?'#ff9f0a':'#8e8e93';
    const copy=document.createElement('span');copy.className='record-copy';const title=document.createElement('span');title.className='record-title';
-   const name=document.createElement('span');name.textContent=record.display_name||sessionName(record.id);const tag=document.createElement('span');tag.className='record-tag';tag.textContent=modeLabel(record.mode);title.append(name,tag);
-   const meta=document.createElement('span');meta.className='record-meta';meta.style.display='block';meta.textContent=(labels()[record.status]||record.status)+' · '+Number(record.frames||0).toLocaleString()+' 帧 · '+Number(record.points||0).toLocaleString()+' 点';
+   const name=document.createElement('span');name.title=record.source_name||record.id;name.textContent=record.display_name||sessionName(record.id);const tag=document.createElement('span');tag.className='record-tag';tag.textContent=modeLabel(record.mode);title.append(name,tag);
+   const meta=document.createElement('span');meta.className='record-meta';meta.style.display='block';meta.textContent=[record.unavailable?T('记录编号重复','Duplicate record ID'):(labels()[record.status]||record.status),record.frames!=null?record.frames.toLocaleString()+T(' 帧',' frames'):null,record.points!=null?record.points.toLocaleString()+T(' 点',' points'):null].filter(Boolean).join(' · ');
    copy.append(title,meta);const chevron=document.createElement('span');chevron.className='record-chevron';chevron.textContent='›';link.append(bar,copy,chevron);return link;
   });
   if(!rows.length){const empty=document.createElement('div');empty.className='empty-records';const title=document.createElement('strong');title.textContent='暂无扫描记录';const hint=document.createElement('span');hint.textContent='完成第一次扫描后，会在这里保留结果。';empty.append(title,hint);rows.push(empty)}
   $('recordsList').replaceChildren(...rows);recordsLoadedAt=Date.now();
- }catch(error){$('recordsCount').textContent='无法载入记录，请检查连接后刷新。';if(!$('recordsList').querySelector('.record-row')){const empty=document.createElement('div');empty.className='empty-records';empty.textContent='暂时无法连接工作站';$('recordsList').replaceChildren(empty)}}
+ }catch(error){$('recordsCount').textContent='无法载入记录，请检查连接后刷新。';if(!$('recordsList').querySelector('.record-row')){const empty=document.createElement('div');empty.className='empty-records';empty.textContent=T('暂时无法连接工作站','Workstation unavailable');$('recordsList').replaceChildren(empty)}}
  finally{recordsLoading=false;$('refreshRecords').disabled=false}
 }
 async function poll(){
@@ -594,9 +620,10 @@ async function poll(){
  if(page==='records'&&Date.now()-recordsLoadedAt>3000)loadSessions();
  setTimeout(poll,1000);
 }
-fetch('/api/models').then(response=>response.json()).then(result=>{for(const id of result.switchable||[])switchableNamers.add(id);const current=$('vlm').value;$('vlm').replaceChildren(...result.models.map(model=>{const option=document.createElement('option');option.value=model;option.textContent=result.labels?.[model]||model;return option}));if(result.models.includes(current))$('vlm').value=current;}).catch(()=>{});
-if(READONLY){$('scanActions').hidden=true;$('backToRecords').hidden=false}
-applyLanguage();setPage(!EMBED&&query.get('page')==='records'?'records':'scan');draw();poll();if(!READONLY&&!EMBED)pollCamera();
+if(!REVIEW)fetch('/api/models').then(response=>response.json()).then(result=>{for(const id of result.switchable||[])switchableNamers.add(id);const current=$('vlm').value;$('vlm').replaceChildren(...result.models.map(model=>{const option=document.createElement('option');option.value=model;option.textContent=result.labels?.[model]||model;return option}));if(result.models.includes(current))$('vlm').value=current;}).catch(()=>{});
+if(REVIEW){document.body.classList.add('review');$('navScan').hidden=true;$('optsRow').hidden=true;document.querySelector('.camera-card').hidden=true;document.querySelector('.progress-card').hidden=true;$('dlTraj').hidden=true;}
+if(READONLY){$('backToRecords').href='/?page=records&lang='+LANG;$('scanActions').hidden=true;$('backToRecords').hidden=false}
+applyLanguage();setPage(!EMBED&&(query.get('page')==='records'||(REVIEW&&!SID))?'records':'scan');draw();poll();if(!READONLY&&!EMBED)pollCamera();
 </script><script>
 window.scanQueryHighlight=function(ids){touchOverridesAir();window.surfaceViewer?.points();queryHighlights=ids===null?null:new Set(ids);objectSelection=null;objectIsolated=false;rebuildObjects();};
 </script><script src="/surface_viewer.js"></script><script src="/scene_query_ui.js"></script></body></html>

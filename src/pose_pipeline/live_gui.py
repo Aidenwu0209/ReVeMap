@@ -98,6 +98,7 @@ class Controller:
         with self.lock:
             value = dict(self.state)
             if self.session:
+                value["session_id"] = self.session.name
                 value["session"] = str(self.session)
                 for key, name in (("capture", "capture_status.json"), ("preview", "preview_status.json"),
                                   ("cloud", "cloud.json")):

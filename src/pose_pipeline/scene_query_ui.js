@@ -33,12 +33,21 @@
     } catch (error) { el('notice').textContent = error.message; el('notice').style.display = 'block'; }
     finally { retry.disabled = false; }
   };
-  let identity = '', pending = false;
+  let identity = '', pending = null;
+  function cancelQuery() {
+    pending?.abort(); pending = null; el('sceneAsk').disabled = false;
+  }
   function clear() { el('sceneCandidates').replaceChildren(); el('sceneEvidence').replaceChildren(); window.scanQueryHighlight?.(null); }
   function source() { return currentSessionId ? '/s/' + encodeURIComponent(currentSessionId) : ''; }
   function up() { return el('sceneUp').value ? el('sceneUp').value.split(',').map(Number) : null; }
   function apply(result, base) {
-    clear(); el('sceneAnswer').textContent = result.answer || result.reason || result.status;
+    clear();
+    let answer = result.answer || result.reason || result.status;
+    if (LANG === 'en') {
+      if (result.status === 'matched') answer = result.count ? 'Matched instances: ' + result.instance_ids.map(i=>'#'+i).join(', ') : '0 matching instances.';
+      else answer = ({no_matching_object:'No matching object in this map.',world_up_required:'Select a confirmed up direction for this relation.',unsupported_question:'This question is unsupported.',reference_not_found:'Reference object not found.'})[result.reason] || (result.status==='ambiguous'?'Choose the reference instance.':String(result.reason||result.status).replaceAll('_',' '));
+    }
+    el('sceneAnswer').textContent=answer;
     if (result.status === 'ambiguous') {
       for (const candidate of result.candidates || []) {
         const button = document.createElement('button'); button.type = 'button';
@@ -52,15 +61,15 @@
     }
     if (result.status !== 'matched') return;
     window.scanQueryHighlight?.(result.instance_ids);
-    const info = document.createElement('p'); info.textContent = `命中 ${result.count} 个预测实例。关系来自地图几何，包围盒包含不表示真实装载或接触。`;
+    const info = document.createElement('p'); info.textContent = T(`命中 ${result.count} 个预测实例。`,`${result.count} mapped instances.`);
     el('sceneEvidence').appendChild(info);
     for (const node of (result.objects || []).slice(0, 50)) {
       const row = document.createElement('div');
       const name = document.createElement('strong'); name.textContent = `#${node.instance_id} ${node.name || node.label}`;
       row.appendChild(name);
-      const link = document.createElement('a'); link.href = `${base}/object.ply?kind=instance&id=${node.instance_id}`; link.textContent = ' 导出物体'; link.download = `instance-${node.instance_id}.ply`; row.appendChild(link);
-      if (node.name_category_conflict) { const note = document.createElement('span'); note.textContent = ' 名称与类别不一致'; row.appendChild(note); }
-      if (!(node.evidence || []).length) { const note = document.createElement('span'); note.textContent = ' · 无可用观察裁图'; row.appendChild(note); }
+      const link = document.createElement('a'); link.href = `${base}/object.ply?kind=instance&id=${node.instance_id}`; link.textContent = T(' 导出物体',' Export object'); link.download = `instance-${node.instance_id}.ply`; row.appendChild(link);
+      if (node.name_category_conflict) { const note = document.createElement('span'); note.textContent = T(' 名称与类别不一致',' Name differs from class'); row.appendChild(note); }
+      if (!(node.evidence || []).length) { const note = document.createElement('span'); note.textContent = T(' · 无可用观察裁图',' · No observation crop available'); row.appendChild(note); }
       for (const [i, record] of (node.evidence || []).slice(0, 3).entries()) {
         const link = document.createElement('a');
         link.href = `${base}/api/evidence?instance_id=${node.instance_id}&index=${i}&context=${encodeURIComponent(result.context)}`;
@@ -78,17 +87,17 @@
   async function run(payload) {
     if (pending || lastState?.status !== 'completed') return;
     const sid = currentSessionId, context = lastState.scene_context, base = source();
-    pending = true; el('sceneAsk').disabled = true; el('sceneAnswer').textContent = '正在查询…';
+    const request = new AbortController(); pending = request; el('sceneAsk').disabled = true; el('sceneAnswer').textContent = T('正在查询…','Searching…');
     try {
-      const response = await fetch(base + '/api/query', {method:'POST', headers:{'Content-Type':'application/json','X-Scan-Token':token}, body:JSON.stringify({...payload,context,world_up:up()})});
-      const data = await response.json(); if (!response.ok) throw Error(data.error || '查询失败');
+      const response = await fetch(base + '/api/query', {method:'POST', signal:request.signal, headers:{'Content-Type':'application/json','X-Scan-Token':token}, body:JSON.stringify({...payload,context,world_up:up()})});
+      const data = await response.json(); if (pending !== request) return; if (!response.ok) throw Error(data.error || '查询失败');
       if (sid !== currentSessionId || context !== lastState?.scene_context || data.query_result.context !== context) throw Error('地图已切换，请重新查询。');
       apply(data.query_result, base);
-    } catch (error) { clear(); el('sceneAnswer').textContent = error.message; }
-    finally { pending = false; el('sceneAsk').disabled = false; }
+    } catch (error) { if (pending === request) { clear(); el('sceneAnswer').textContent = error.message; } }
+    finally { if (pending === request) { pending = null; el('sceneAsk').disabled = false; } }
   }
   el('sceneQuestionForm').onsubmit = event => { event.preventDefault(); run({question:el('sceneQuestion').value}); };
-  el('sceneClear').onclick = () => { clear(); el('sceneAnswer').textContent = '已清除查询高亮。'; };
+  el('sceneClear').onclick = () => { cancelQuery(); clear(); el('sceneAnswer').textContent = T('已清除查询高亮。','Highlights cleared.'); };
   el('sceneExport').onclick = async () => {
     try {
       const sid = currentSessionId, context = lastState.scene_context;
@@ -100,10 +109,73 @@
       link.download = sid + '-scene-graph.json'; link.click();
     } catch(error) { el('sceneAnswer').textContent = error.message; }
   };
+  const timeline = document.createElement('form');
+  timeline.id='memoryForm'; timeline.hidden=true;
+  timeline.innerHTML='<label for="memoryTerm"></label><select id="memoryTerm"></select><label for="memoryFrame"></label><input id="memoryFrame" type="number" min="0" step="1" required><button id="memoryGo" type="submit"></button><div id="memoryOutput" role="status" aria-live="polite"></div>';
+  panel.appendChild(timeline);
+  let memoryIdentity='', memoryRequest=null;
+  function syncMemory() {
+    const terms=lastState?.memory_queries||[];
+    const key=JSON.stringify([currentSessionId,lastState?.scene_context,terms]);
+    if(key===memoryIdentity)return;
+    memoryIdentity=key;memoryRequest?.abort();memoryRequest=null;
+    timeline.hidden=!terms.length;
+    el('memoryTerm').replaceChildren(...terms.map(t=>new Option(t,t)));
+    el('memoryOutput').replaceChildren();el('memoryFrame').value='';el('memoryGo').disabled=false;
+  }
+  timeline.onsubmit=async event=>{
+    event.preventDefault();memoryRequest?.abort();
+    const request=new AbortController();memoryRequest=request;
+    const context=lastState.scene_context;
+    const args=new URLSearchParams({context,query:el('memoryTerm').value,frame_id:el('memoryFrame').value});
+    el('memoryGo').disabled=true;el('memoryOutput').textContent=T('正在读取…','Loading…');
+    try{
+      const response=await fetch(source()+'/api/memory?'+args,{signal:request.signal});
+      const result=await response.json();if(memoryRequest!==request)return;
+      if(!response.ok||result.context!==lastState?.scene_context)throw Error(result.error||T('地图已更新','Map changed'));
+      el('memoryOutput').replaceChildren();
+      if(!result.objects.length)el('memoryOutput').textContent=T('截至此帧尚未观察到该物体。','No observation by this frame.');
+      for(const item of result.objects){
+        const p=document.createElement('p'), box=item.last_seen.bbox_xyxy;
+        const visibility=item.visibility==='visible_now'?T('当前帧观测','Observed in this frame'):T('历史观测','Last seen');
+        p.textContent='#'+item.track_id+' · '+visibility+' · '+T('帧 ','frame ')+item.last_seen.frame_id+' · '+T('图像框 ','RGB box ')+box.join(', ');
+        el('memoryOutput').appendChild(p);
+        if(item.rgb_available){
+          const image=new Image();image.alt=T('原始观测画面','Original RGB observation');
+          const imageArgs=new URLSearchParams({context,query:result.query,frame_id:item.last_seen.frame_id});
+          const canvas=document.createElement('canvas');canvas.style.width='100%';canvas.hidden=true;
+          canvas.setAttribute('role','img');canvas.setAttribute('aria-label',image.alt+' #'+item.last_seen.frame_id);
+          image.onload=()=>{
+            canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+            const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);ctx.strokeStyle='#ffcc41';
+            ctx.lineWidth=Math.max(2,canvas.width/320);ctx.strokeRect(box[0],box[1],box[2]-box[0],box[3]-box[1]);canvas.hidden=false;
+          };
+          image.src=source()+'/api/memory-image?'+imageArgs;el('memoryOutput').appendChild(canvas);
+        }
+      }
+    }catch(error){if(memoryRequest===request)el('memoryOutput').textContent=error.message;}
+    finally{if(memoryRequest===request){el('memoryGo').disabled=false;memoryRequest=null;}}
+  };
+  function translate() {
+    for (const [selector,zh,en] of [
+      ['.card-heading strong','场景查询','Scene query'],['label[for=sceneQuestion]','用一句话查找物体','Find objects in this map'],
+      ['label[for=sceneUp]','已确认的地图向上方向','Confirmed up direction'],['#sceneUp option','尚未确定','Unspecified'],
+      ['#sceneAsk','查询','Search'],['#sceneClear','清除高亮','Clear highlights'],['#sceneExport','导出场景图','Export scene graph'],
+      ['.query-hint','可以按名称、实例编号或空间关系查询。','Search by name, instance ID or spatial relation.']
+    ]) panel.querySelector(selector).textContent=T(zh,en);
+    timeline.querySelector('label[for=memoryTerm]').textContent=T('查看历史观测','Observation history');
+    timeline.querySelector('label[for=memoryFrame]').textContent=T('回看到第几帧','As of frame');
+    el('memoryGo').textContent=T('查看记忆','Recall object');
+    el('sceneQuestion').placeholder=T('桌子附近有哪些椅子','Chairs near a table');
+    el('queryClose').setAttribute('aria-label', T('关闭查询','Close query'));
+    toggle.textContent=T('查询','Search');retry.textContent=T('使用已保存数据重新处理','Reprocess saved capture');
+  }
+  translate();window.translateScanQuery=translate;
   setInterval(() => {
+    syncMemory();
     const available = lastState?.status === 'completed'; panel.hidden = !available; toggle.hidden = !available;
     retry.hidden = EMBED || !lastState?.can_reprocess || ['starting','recording','stopping','mapping','cancelling'].includes(lastState?.status);
     const next = JSON.stringify([currentSessionId,lastState?.scene_context,available]);
-    if (next !== identity) { identity = next; clear(); el('sceneAnswer').textContent = '查询范围为当前地图中的预测对象。'; }
+    if (next !== identity) { identity = next; cancelQuery(); clear(); el('sceneAnswer').textContent = T('查询范围为当前地图中的预测对象。','Search the objects recorded in this map.'); }
   }, 400);
 })();

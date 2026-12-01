@@ -460,7 +460,7 @@ def handler(controller, token, port):
             if scene_http.get(self, controller, path):
                 return
             if path == "/":
-                html = Path(__file__).with_name("device_gui.html").read_text()
+                html = Path(__file__).with_name("device_gui.html").read_text(encoding="utf-8")
                 return self.respond(200, html.replace("__TOKEN__", token).encode(), "text/html; charset=utf-8")
             if path == "/api/instances":
                 with controller.lock:
@@ -510,13 +510,13 @@ def handler(controller, token, port):
                         return self.respond(200, controller.snapshot())
                     return self.respond(200, _historical_status(root))
                 if rest in ("api/objects", "objects.bin", "object.ply"):
-                    from .live_objects import load_objects, export_object
+                    from .live_objects import load_objects, export_object, preview_budget
                     try:
                         query = parse_qs(urlparse(self.path).query)
                         if rest == "object.ply":
                             blob = export_object(root, query.get("kind", [""])[0], query.get("id", [""])[0])
                             return self.respond(200, blob, "application/octet-stream")
-                        bundle = load_objects(root)
+                        bundle = load_objects(root, preview_budget(query))
                         if rest == "api/objects":
                             return self.respond(200, bundle["catalog"])
                         if query.get("revision", [bundle["catalog"]["revision"]])[0] != bundle["catalog"]["revision"]:

@@ -47,8 +47,13 @@ def get(handler, controller, path):
                 for root in sorted(library.glob('scan_*'), reverse=True):
                     if root.name in seen or not (root / 'session.json').is_file():
                         continue
-                    controller.resolve_session(root.name)
                     seen.add(root.name)
+                    try:
+                        controller.resolve_session(root.name)
+                    except ValueError:
+                        rows.append({"id": root.name, "display_name": root.name, "mode": "",
+                                     "status": "ambiguous", "unavailable": True})
+                        continue
                     rows.append(_session_summary(root, current))
             # Session IDs encode capture time; library paths differ by device.
             rows.sort(key=lambda row: row['id'], reverse=True)
@@ -98,7 +103,7 @@ def get(handler, controller, path):
         if query.get('context') and query['context'][0] != graph['context']:
             raise ValueError('地图已更新，请重新导出。')
         if rest == '/scene_graph.json':
-            handler.respond(200, graph, filename=view.session.name + '-scene-graph.json')
+            handler.respond(200, graph, filename=(path.split("/")[2] if path.startswith("/s/") else "current") + '-scene-graph.json')
         else:
             handler.respond(200, graph)
     except (ValueError, OSError, KeyError, TypeError, IndexError) as error:
