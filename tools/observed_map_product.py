@@ -103,6 +103,7 @@ def write_default(
     scene_objects=None,
     supporting_scene_objects=None,
     interior_policy="off",
+    public_gap_policy="fill-unnamed",
 ):
     overlay, display_classes, stats = repair(
         original,
@@ -252,6 +253,19 @@ def write_default(
         np.savez_compressed(dest / "grounded_name_regions.npz", **regions)
         output["grounded_name_id"] = best
     (dest / "grounded_names.json").write_text(json.dumps(grounded, indent=2))
+    if public_gap_policy == "fill-unnamed":
+        from complete_public_gaps import fill_public_gaps
+
+        filled, info = fill_public_gaps(output, display_classes, native_classes)
+        indices = filled["index"]
+        for column, key in (("semantic_id", "label_id"), ("display_semantic_id", "label_id"),
+                            ("instance_id", "instance_id"), ("native_object_id", "object_id")):
+            output[column][indices] = filled[key]
+        overlay = combine_layers(base, overlay, filled)
+        stats["public_gaps"] = dict(**info, accepted_vertices=len(indices))
+        stats["changed"] = int(np.count_nonzero(overlay["label_id"] != base["semantic_id"][overlay["index"]]))
+    elif public_gap_policy != "off":
+        raise ValueError("Unknown public gap policy")
     outply = dest / "map_labeled.ply"
     PlyData([PlyElement.describe(output, "vertex")]).write(outply)
     link_or_copy(outply, dest / "map_natural_labeled.ply")

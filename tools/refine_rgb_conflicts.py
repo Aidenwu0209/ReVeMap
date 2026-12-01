@@ -351,7 +351,7 @@ def protect_doors(
 def run(native, refined, sensor, output, door_protection="assembly_connected", natural_semantics=False,
         display_policy="observed", semantic_masks=None, primary_trajectory=None, secondary_trajectory=None,
         grounded_names=None, name_source_masks=None, scene_objects=None, supporting_scene_objects=None,
-        discovery_runtime=None, discovery_capture_root=None, interior_policy="off"):
+        discovery_runtime=None, discovery_capture_root=None, interior_policy="off", public_gap_policy="fill-unnamed"):
     if interior_policy not in ("off", "observed", "empty-only"):
         raise ValueError("Unknown object interior policy")
     if display_policy not in ("observed", "closed"):
@@ -442,7 +442,8 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
             grounded_names = scene_evidence(grounded_names,native,refined,"grounded_names","object_candidates.json")
             display_record = write_default(dest, native, orig, base, native_classes, classes,
                                            names, sensor, *observations, grounded_names, name_source_masks, scene_objects,
-                                           supporting_scene_objects=supporting_scene_objects, interior_policy=interior_policy)
+                                           supporting_scene_objects=supporting_scene_objects, interior_policy=interior_policy,
+                                           public_gap_policy=public_gap_policy)
         else:
             cloud.write(dest / "map_labeled.ply")
             np.savez_compressed(dest / "panoptic.npz", semantic=semantic, instance=instance)
@@ -475,6 +476,8 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
             record["discovery"] = discovery
             record["display_policies"] = {name: digest(Path(__file__).with_name(name)) for name in
                 ("observed_semantic_surface.py","multiview_surface_labels.py","observed_map_product.py","bind_grounded_names.py")}
+            if public_gap_policy == "fill-unnamed":
+                record["display_policies"]["complete_public_gaps.py"] = digest(Path(__file__).with_name("complete_public_gaps.py"))
             if scene_objects is not None:
                 for name in ("lift_scene_objects.py", "guard_scene_objects.py",
                              "recover_observed_objects.py", "overlapping_names.py"):
@@ -541,9 +544,11 @@ if __name__ == "__main__":
     parser.add_argument("--interior-policy", choices=("off", "observed", "empty-only"), default="off",
                         help="Complete existing object interiors from shared masks in separated camera views. "
                              "Empty-only requires unnamed, uninstanced native and published vertices.")
+    parser.add_argument("--public-gap-policy", choices=("fill-unnamed","off"), default="fill-unnamed",
+                        help="Assign existing measured object or structural names only to explicitly unnamed public vertices.")
     args = parser.parse_args()
     run(args.native, args.refined, args.sensor, args.output,
         None if args.protect_doors=="none" else args.protect_doors, args.natural_semantics,
         args.display_policy, args.semantic_masks, args.primary_trajectory, args.secondary_trajectory,
         args.grounded_names, args.name_source_masks, args.scene_objects, args.supporting_scene_objects,
-        args.discovery_runtime, args.discovery_capture_root, args.interior_policy)
+        args.discovery_runtime, args.discovery_capture_root, args.interior_policy, args.public_gap_policy)
