@@ -1,0 +1,480 @@
+{
+  "scannet": {
+    "ScanNet142": {
+      "mesh": {
+        "scenes": 142,
+        "camera_frames": 2247,
+        "monotonic_timestamp_scenes": 52,
+        "visible_reference_instances": 348,
+        "recovered_visible_instances": 271,
+        "detected_duplicates": 3,
+        "true_reappearance_all": 163,
+        "windows_with_visible_chair": 73,
+        "windows_with_recurring_chair": 70,
+        "same_pair_den": 121,
+        "same_linked_before": 67,
+        "same_linked_after": 102,
+        "different_pair_den": 270,
+        "different_linked_before": 0,
+        "different_linked_after": 0
+      },
+      "png": {
+        "scenes": 16,
+        "camera_frames": 236,
+        "monotonic_timestamp_scenes": 3,
+        "visible_reference_instances": 70,
+        "recovered_visible_instances": 40,
+        "detected_duplicates": 3,
+        "true_reappearance_all": 31,
+        "windows_with_visible_chair": 12,
+        "windows_with_recurring_chair": 12,
+        "same_pair_den": 15,
+        "same_linked_before": 6,
+        "same_linked_after": 11,
+        "different_pair_den": 33,
+        "different_linked_before": 0,
+        "different_linked_after": 0
+      }
+    },
+    "ScanNet8": {
+      "mesh": {
+        "scenes": 8,
+        "camera_frames": 103,
+        "monotonic_timestamp_scenes": 3,
+        "visible_reference_instances": 18,
+        "recovered_visible_instances": 7,
+        "detected_duplicates": 0,
+        "true_reappearance_all": 9,
+        "windows_with_visible_chair": 5,
+        "windows_with_recurring_chair": 5,
+        "same_pair_den": 3,
+        "same_linked_before": 2,
+        "same_linked_after": 2
+      },
+      "png": {}
+    },
+    "all": {
+      "mesh": {
+        "scenes": 150,
+        "camera_frames": 2350,
+        "monotonic_timestamp_scenes": 55,
+        "visible_reference_instances": 366,
+        "recovered_visible_instances": 278,
+        "detected_duplicates": 3,
+        "true_reappearance_all": 172,
+        "windows_with_visible_chair": 78,
+        "windows_with_recurring_chair": 75,
+        "same_pair_den": 124,
+        "same_linked_before": 69,
+        "same_linked_after": 104,
+        "different_pair_den": 270,
+        "different_linked_before": 0,
+        "different_linked_after": 0
+      },
+      "png": {
+        "scenes": 16,
+        "camera_frames": 236,
+        "monotonic_timestamp_scenes": 3,
+        "visible_reference_instances": 70,
+        "recovered_visible_instances": 40,
+        "detected_duplicates": 3,
+        "true_reappearance_all": 31,
+        "windows_with_visible_chair": 12,
+        "windows_with_recurring_chair": 12,
+        "same_pair_den": 15,
+        "same_linked_before": 6,
+        "same_linked_after": 11,
+        "different_pair_den": 33,
+        "different_linked_before": 0,
+        "different_linked_after": 0
+      }
+    },
+    "crosscheck": {
+      "method_either": 49,
+      "valid_both": 40,
+      "agree": 40
+    }
+  },
+  "orbbec": {
+    "points": {
+      "171833_box": {
+        "positive": 3,
+        "hit": 3,
+        "negative": 2,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "171833_cabinet": {
+        "positive": 4,
+        "hit": 0,
+        "negative": 2,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "174549_second_floor_carton": {
+        "positive": 9,
+        "hit": 1,
+        "negative": 4,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "174549_bicycle_saddle": {
+        "positive": 1,
+        "hit": 1,
+        "negative": 2,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "175416_carton": {
+        "positive": 4,
+        "hit": 2,
+        "negative": 4,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "180503_table": {
+        "positive": 3,
+        "hit": 0,
+        "negative": 3,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "194304_box": {
+        "positive": 4,
+        "hit": 4,
+        "negative": 4,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "202400_monitor": {
+        "positive": 4,
+        "hit": 0,
+        "negative": 4,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "202400_chair": {
+        "positive": 4,
+        "hit": 4,
+        "negative": 2,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "203454_chair": {
+        "positive": 4,
+        "hit": 4,
+        "negative": 4,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "205249_chair": {
+        "positive": 3,
+        "hit": 3,
+        "negative": 4,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      },
+      "205249_tripod": {
+        "positive": 2,
+        "hit": 2,
+        "negative": 2,
+        "false_positive": 0,
+        "overlap_ambiguous": 0
+      }
+    },
+    "pairs": {
+      "171833_box": {
+        "denominators": {
+          "same_all": 1,
+          "same_eligible": 1,
+          "different_all": 2,
+          "different_eligible": 2
+        },
+        "before": {
+          "same_linked": 0,
+          "different_linked": 0
+        },
+        "after": {
+          "same_linked": 0,
+          "different_linked": 0
+        }
+      },
+      "171833_cabinet": {
+        "denominators": {
+          "same_all": 2,
+          "different_all": 4
+        },
+        "before": {},
+        "after": {}
+      },
+      "174549_second_floor_carton": {
+        "denominators": {
+          "same_all": 4,
+          "different_all": 32
+        },
+        "before": {},
+        "after": {}
+      },
+      "174549_bicycle_saddle": {
+        "denominators": {},
+        "before": {},
+        "after": {}
+      },
+      "175416_carton": {
+        "denominators": {
+          "same_all": 2,
+          "same_eligible": 1,
+          "different_all": 4
+        },
+        "before": {
+          "same_linked": 1
+        },
+        "after": {
+          "same_linked": 1
+        }
+      },
+      "180503_table": {
+        "denominators": {
+          "same_all": 1,
+          "different_all": 2
+        },
+        "before": {},
+        "after": {}
+      },
+      "194304_box": {
+        "denominators": {
+          "same_all": 2,
+          "same_eligible": 2,
+          "different_all": 4,
+          "different_eligible": 4
+        },
+        "before": {
+          "same_linked": 1,
+          "different_linked": 0
+        },
+        "after": {
+          "same_linked": 1,
+          "different_linked": 0
+        }
+      },
+      "202400_monitor": {
+        "denominators": {
+          "same_all": 6
+        },
+        "before": {},
+        "after": {}
+      },
+      "202400_chair": {
+        "denominators": {
+          "same_all": 2,
+          "same_eligible": 2,
+          "different_all": 4,
+          "different_eligible": 4
+        },
+        "before": {
+          "same_linked": 0,
+          "different_linked": 0
+        },
+        "after": {
+          "same_linked": 2,
+          "different_linked": 0
+        }
+      },
+      "203454_chair": {
+        "denominators": {
+          "same_all": 2,
+          "same_eligible": 2,
+          "different_all": 4,
+          "different_eligible": 4
+        },
+        "before": {
+          "same_linked": 2,
+          "different_linked": 0
+        },
+        "after": {
+          "same_linked": 2,
+          "different_linked": 0
+        }
+      },
+      "205249_chair": {
+        "denominators": {
+          "same_all": 1,
+          "same_eligible": 1,
+          "different_all": 2,
+          "different_eligible": 2
+        },
+        "before": {
+          "same_linked": 1,
+          "different_linked": 0
+        },
+        "after": {
+          "same_linked": 1,
+          "different_linked": 0
+        }
+      },
+      "205249_tripod": {
+        "denominators": {
+          "same_all": 1,
+          "same_eligible": 1
+        },
+        "before": {
+          "same_linked": 1
+        },
+        "after": {
+          "same_linked": 1
+        }
+      }
+    },
+    "tracks": {
+      "171833_box": {
+        "before": 572,
+        "after": 566
+      },
+      "171833_cabinet": {
+        "before": 71,
+        "after": 67
+      },
+      "174549_second_floor_carton": {
+        "before": 21,
+        "after": 19
+      },
+      "174549_bicycle_saddle": {
+        "before": 4,
+        "after": 2
+      },
+      "174549_flat_monitor": {
+        "before": 9,
+        "after": 6
+      },
+      "174549_grand_piano": {
+        "before": 0,
+        "after": 0
+      },
+      "175416_carton": {
+        "before": 22,
+        "after": 22
+      },
+      "180503_table": {
+        "before": 55,
+        "after": 55
+      },
+      "194304_box": {
+        "before": 705,
+        "after": 685
+      },
+      "202400_monitor": {
+        "before": 23,
+        "after": 22
+      },
+      "202400_chair": {
+        "before": 162,
+        "after": 158
+      },
+      "203454_chair": {
+        "before": 166,
+        "after": 161
+      },
+      "205249_chair": {
+        "before": 424,
+        "after": 403
+      },
+      "205249_tripod": {
+        "before": 15,
+        "after": 15
+      }
+    }
+  },
+  "truncated_replays": [
+    {
+      "scene": "20261016_171833_middle_of_second_floor_3dc3de34",
+      "query": "box",
+      "cutoff": 100,
+      "observation_files": 21,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_174549_left_of_second_floor_566efd20",
+      "query": "second_floor_carton",
+      "cutoff": 100,
+      "observation_files": 21,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_175416_left_of_first_floor_4e750600",
+      "query": "carton",
+      "cutoff": 100,
+      "observation_files": 21,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_180503_right_of_first_floor_e8b940e5",
+      "query": "table",
+      "cutoff": 100,
+      "observation_files": 21,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_194304_full_of_first_floor_1bd66ec5",
+      "query": "box",
+      "cutoff": 100,
+      "observation_files": 21,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_202400_right_of_third_floor_8c1bb866",
+      "query": "monitor",
+      "cutoff": 100,
+      "observation_files": 21,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_203454_left_of_third_floor_7bb82e5d",
+      "query": "chair",
+      "cutoff": 100,
+      "observation_files": 21,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_205249_full_of_third_floor_e09cc6fc",
+      "query": "chair",
+      "cutoff": 100,
+      "observation_files": 21,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_174549_left_of_second_floor_566efd20",
+      "query": "bicycle_saddle",
+      "cutoff": 139,
+      "observation_files": 28,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_174549_left_of_second_floor_566efd20",
+      "query": "bicycle_saddle",
+      "cutoff": 165,
+      "observation_files": 34,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_174549_left_of_second_floor_566efd20",
+      "query": "bicycle_saddle",
+      "cutoff": 170,
+      "observation_files": 35,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_174549_left_of_second_floor_566efd20",
+      "query": "bicycle_saddle",
+      "cutoff": 195,
+      "observation_files": 40,
+      "identical_prefix": true
+    },
+    {
+      "scene": "20261016_174549_left_of_second_floor_566efd20",
+      "query": "bicycle_saddle",
+      "cutoff": 210,
+      "observation_files": 43,
+      "identical_prefix": true
+    }
+  ]
+}

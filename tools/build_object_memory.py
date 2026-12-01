@@ -14,6 +14,13 @@ from scipy.optimize import linear_sum_assignment
 
 from discover_scene_objects import digest, read
 from render_observed_camera import AlignedSensor
+from observation_identity import (
+    compare_appearance,
+    describe_frame,
+    describe_region,
+    match_regions,
+    projected_depth_uncertainty,
+)
 
 try:
     from revemap.temporal_memory import SCHEMA
@@ -89,7 +96,7 @@ def advance_pose(prev, cur, prev_depth, curr_depth, k, sift):
     return None if back is None else np.linalg.inv(back)
 
 
-def unpack_detections(directory, record, sensor, depth, k, pose, gray):
+def unpack_detections(directory, record, sensor, depth, k, pose, gray, exposure):
     path = directory / record["file"]
     if digest(path) != record["sha256"]:
         raise ValueError(f"Observation mask changed for frame {record['frame_id']}")
@@ -109,6 +116,7 @@ def unpack_detections(directory, record, sensor, depth, k, pose, gray):
         box = [int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1)]
         if not sensor.aligned:
             mask = cv2.remap(mask, sensor.mx, sensor.my, cv2.INTER_NEAREST)
+        region = describe_region(mask, exposure)
         sy, sx = np.nonzero(mask)
         grid_box = (
             None
@@ -128,6 +136,8 @@ def unpack_detections(directory, record, sensor, depth, k, pose, gray):
             "grid_box": grid_box,
             "score": round(float(score), 5),
             "center": None,
+            "region": region,
+            "covariance": None,
             "span": 0.0,
             "features": marks,
             "depth_samples": int(valid.sum()),
@@ -141,6 +151,7 @@ def unpack_detections(directory, record, sensor, depth, k, pose, gray):
                 pts = unproject(np.c_[x[valid][near], y[valid][near]], z[near], k)
                 ctr = np.median(pts, axis=0)
                 det["center"] = pose[:3, :3] @ ctr + pose[:3, 3]
+                det["covariance"] = projected_depth_uncertainty(pts, ctr, pose[:3, :3])
                 det["span"] = float(
                     np.linalg.norm(
                         np.percentile(pts, 90, axis=0) - np.percentile(pts, 10, axis=0)
@@ -166,6 +177,8 @@ def project(anchor, pose, k):
 def associate(tracks, dets, pose, epoch, frame, k):
     """One-to-one association within a connected pose epoch. Never choose by name alone."""
     cost = np.full((len(tracks), len(dets)), 1e6)
+    registered = {}
+    cache = {}
     for i, tr in enumerate(tracks):
         last = tr["last"]
         for j, det in enumerate(dets):
@@ -175,6 +188,21 @@ def associate(tracks, dets, pose, epoch, frame, k):
             box = np.array(det["grid_box"], float)
             mid = (box[:2] + box[2:]) / 2
             diag = max(8.0, np.linalg.norm(box[2:] - box[:2]))
+            for past in reversed(tr.get("portraits", [])):
+                if frame - past["frame"]["id"] > 100:
+                    continue
+                match = match_regions(past, det["region"], cache)
+                if (
+                    match is None
+                    and len(dets) == 1
+                    and not tr.get("coobserved", False)
+                    and frame - past["frame"]["id"] <= 32
+                ):
+                    match = compare_appearance(past, det["region"])
+                if match is not None and match[0] < cost[i, j]:
+                    cost[i, j], registered[i, j] = match
+                    if match[0] < 0.19:
+                        break
             predicted = tr["corners"]
             if (
                 frame - last["frame_id"] <= 12
@@ -187,7 +215,10 @@ def associate(tracks, dets, pose, epoch, frame, k):
                     np.ptp(points, axis=0) / np.maximum(box[2:] - box[:2], 1), 0, 1
                 )
                 if inside >= 0.75 and min(cover) >= 0.18:
-                    cost[i, j] = 0.12 + 0.3 * (1 - inside) + 0.15 * (1 - cover.mean())
+                    cost[i, j] = min(
+                        cost[i, j],
+                        0.22 + 0.3 * (1 - inside) + 0.15 * (1 - cover.mean()),
+                    )
             if tr["epoch"] != epoch:
                 continue
             if center is not None and old is not None:
@@ -197,10 +228,12 @@ def associate(tracks, dets, pose, epoch, frame, k):
                 delta = np.linalg.norm(center - old)
                 gate = min(0.45, max(0.12, 0.45 * max(det["span"], tr["span"])))
                 err = np.linalg.norm(ray[:2] - mid)
-                if delta < gate and err < max(12.0, 0.7 * diag):
+                covariance = det["covariance"] + tr["covariance"]
+                distance = (center - old) @ np.linalg.solve(covariance, center - old)
+                if distance <= 11.35 and delta < gate and err < max(12.0, 0.7 * diag):
                     cost[i, j] = min(
                         cost[i, j],
-                        0.65 * delta / gate + 0.35 * err / max(12.0, 0.7 * diag),
+                        0.20 + 0.50 * delta / gate + 0.30 * err / max(12.0, 0.7 * diag),
                     )
             elif frame - last["frame_id"] <= 6 and tr["grid_box"] is not None:
                 prevbox = np.array(tr["grid_box"], float)
@@ -222,8 +255,14 @@ def associate(tracks, dets, pose, epoch, frame, k):
     matches = {}
     for i, j in zip(rows, cols):
         alternatives = np.r_[np.delete(cost[i], j), np.delete(cost[:, j], i)]
-        if cost[i, j] < 1 and not np.any(alternatives < cost[i, j] + 0.08):
+        margin = float(alternatives.min() - cost[i, j]) if len(alternatives) else 1e6
+        if cost[i, j] < 1 and margin >= 0.08:
             matches[int(j)] = int(i)
+            dets[j]["identity_evidence"] = dict(
+                registered.get((i, j), {"method": "local_motion_or_depth"}),
+                association_cost=round(float(cost[i, j]), 4),
+                runner_up_margin=None if margin > 100 else round(margin, 4),
+            )
     return matches
 
 
@@ -321,7 +360,8 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
             previous_time = (
                 stamp if previous_time is None else max(previous_time, stamp)
             )
-            gray = cv2.cvtColor(sensor.color(f), cv2.COLOR_RGB2GRAY)
+            rgb = sensor.color(f)
+            gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
             depth = sensor.depth(f)
             if previous_gray is not None:
                 cv2.setRNGSeed(17)
@@ -335,8 +375,15 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                     pose = pose @ link
             previous_gray, previous_depth = gray, depth
             sampled = f in samples
+            exposure = (
+                describe_frame(gray, rgb, sift, f)
+                if sampled and samples[f]["detections"]
+                else None
+            )
             dets = (
-                unpack_detections(directory, samples[f], sensor, depth, k, pose, gray)
+                unpack_detections(
+                    directory, samples[f], sensor, depth, k, pose, gray, exposure
+                )
                 if sampled
                 else []
             )
@@ -357,6 +404,7 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                             anchor=None,
                             span=0.0,
                             first_pose=None,
+                            covariance=None,
                             verified=False,
                         )
                 else:
@@ -366,6 +414,8 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                         "anchor": None,
                         "span": 0.0,
                         "first_pose": None,
+                        "covariance": None,
+                        "portraits": [],
                         "verified": False,
                         "conflicts": 0,
                         "reason": None,
@@ -382,7 +432,19 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                         and tr["anchor"] is not None
                     ):
                         tr["verified"] = True
-                    tr["anchor"], tr["span"] = center, det["span"]
+                    if tr["verified"] and tr["anchor"] is not None:
+                        deviation = center - tr["anchor"]
+                        check = deviation @ np.linalg.solve(
+                            tr["covariance"] + det["covariance"], deviation
+                        )
+                        if check > 11.35:
+                            tr["verified"] = False
+                            tr["first_pose"] = pose[:3, 3].copy()
+                    tr["anchor"], tr["span"], tr["covariance"] = (
+                        center,
+                        det["span"],
+                        det["covariance"],
+                    )
                 last = {
                     "frame_id": f,
                     "timestamp_us": timestamp,
@@ -391,6 +453,9 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                     "depth_samples": det["depth_samples"],
                     "depth_coverage": det["coverage"],
                     "xyz_m": None if center is None else np.round(center, 4).tolist(),
+                    "surface_covariance_m2": None
+                    if center is None
+                    else np.round(det["covariance"], 6).tolist(),
                     "coordinate_frame": None
                     if center is None
                     else f"rgbd_odometry_segment_{epoch}",
@@ -406,6 +471,9 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                     "coordinate_frame": last["coordinate_frame"],
                     "xyz_m": last["xyz_m"],
                 }
+                tr["coobserved"] = tr.get("coobserved", False) or len(dets) > 1
+                if det["region"] is not None:
+                    tr["portraits"] = (tr["portraits"] + [det["region"]])[-4:]
                 tr.update(
                     last=last,
                     reason="observed",
@@ -421,6 +489,9 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                         visibility="visible_now",
                         reason="observed",
                         association=association,
+                        identity_evidence=det.get(
+                            "identity_evidence", {"method": "new_observation"}
+                        ),
                         last_seen=last,
                         location=location,
                     )
@@ -429,6 +500,27 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                 if i in seen:
                     continue
                 reason, evidence = absent_evidence(tr, epoch, pose, k, depth, sampled)
+                evidence["measured_at_frame"] = f
+                if reason == "possible_occlusion":
+                    corners = tr["corners"]
+                    height, width = gray.shape
+                    follows = (
+                        corners is not None
+                        and len(corners) >= 7
+                        and (
+                            (corners[:, 0] >= 2)
+                            & (corners[:, 0] < [width - 2, height - 2])
+                        )
+                        .all(axis=1)
+                        .mean()
+                        >= 0.8
+                        and min(np.ptp(corners[:, 0], axis=0)) >= 7
+                    )
+                    if follows:
+                        reason = "nearer_surface_with_image_features"
+                        evidence["tracked_image_features"] = len(corners)
+                    elif not tr["verified"] or f - tr["last"]["frame_id"] <= 8:
+                        reason = "nearer_surface_unconfirmed"
                 reason = temporal_reason(tr, reason)
                 if reason != tr["reason"]:
                     tr["reason"] = reason
@@ -504,12 +596,72 @@ def archive_images(directory, image_paths, *, output=None):
     return images
 
 
+def map_context(query, sensor, target, source=None):
+    reference = source or target
+    old_path = reference / "map_labeled.ply"
+    old_receipt = read(reference / "result.json")
+    original = query["observed_map_sha256"]
+    sensor_sha = digest(sensor)
+    if (
+        sensor_sha != old_receipt["inputs"]["sensor"]
+        or digest(old_path) != original
+        or old_receipt["outputs"]["map_labeled.ply"] != original
+    ):
+        raise ValueError("Original recording, query and source map must agree")
+    target_sha = original
+    binding = None
+    if source is not None:
+        from plyfile import PlyData
+
+        product = target / "result.json"
+        if not product.exists():
+            product = target / "receipt.json"
+        seal = read(product)
+        target_path = target / "map_labeled.ply"
+        target_sha = digest(target_path)
+        inputs = seal.get("inputs", {})
+        if seal.get("outputs", {}).get("map_labeled.ply") != target_sha or (
+            original not in inputs.values() and sensor_sha not in inputs.values()
+        ):
+            raise ValueError(
+                "Target map receipt must bind the published bytes to this recording or original map"
+            )
+        if source.name != query["scene"] or target.name != query["scene"]:
+            raise ValueError("The source and target must refer to the same recording")
+        left = PlyData.read(old_path)["vertex"].data
+        right = PlyData.read(target_path)["vertex"].data
+        if len(left) != len(right) or not all(
+            left[x].dtype == right[x].dtype and np.array_equal(left[x], right[x])
+            for x in ("x", "y", "z", "red", "green", "blue")
+        ):
+            raise ValueError(
+                "Target map changed measured XYZ/RGB or their row ordering"
+            )
+        binding = dict(
+            original_map_sha256=original,
+            source_receipt_sha256=digest(reference / "result.json"),
+            target_receipt_sha256=digest(product),
+            equal_xyz_rgb_vertices=len(left),
+        )
+    context = dict(
+        sensor_sha256=sensor_sha,
+        observed_map_sha256=target_sha,
+        observation_sha256=query["observation_sha256"],
+    )
+    return context, binding
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--query-directory", type=Path, required=True)
     parser.add_argument("--sensor", type=Path, required=True)
     parser.add_argument("--map", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--source-map",
+        type=Path,
+        help="Original room for replay on a row-identical relabeled map",
+    )
     parser.add_argument(
         "--capture-root", type=Path, help="Optional original RGB image directory"
     )
@@ -520,17 +672,7 @@ if __name__ == "__main__":
         != receipt["observation_sha256"]
     ):
         parser.error("Observation index does not match its receipt")
-    map_receipt = read(args.map / "result.json")
-    if (
-        digest(args.sensor) != map_receipt["inputs"]["sensor"]
-        or digest(args.map / "map_labeled.ply") != receipt["observed_map_sha256"]
-    ):
-        parser.error("The recording and published map must match the query receipt")
-    context = dict(
-        sensor_sha256=map_receipt["inputs"]["sensor"],
-        observed_map_sha256=receipt["observed_map_sha256"],
-        observation_sha256=receipt["observation_sha256"],
-    )
+    context, binding = map_context(receipt, args.sensor, args.map, args.source_map)
     if args.output.exists():
         parser.error("Use a new output directory")
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -567,6 +709,7 @@ if __name__ == "__main__":
                 scene=receipt["scene"],
                 query=receipt["query"],
                 **context,
+                map_replay_binding=binding,
                 parent_query_sha256=digest(args.query_directory / "result.json"),
                 memory_sha256=digest(dest / "memory.json"),
                 memory_images=images,

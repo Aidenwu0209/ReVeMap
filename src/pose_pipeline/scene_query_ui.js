@@ -143,6 +143,8 @@
           const reasons={
             outside_view:T('旧位置投影在画面外','Previous position projects outside the view'),
             possible_occlusion:T('旧位置前方测得更近的表面，可能遮挡','A nearer surface may obscure the earlier position'),
+            nearer_surface_unconfirmed:T('旧位置有更近表面，遮挡尚未确认','Nearer surface at prior position; occlusion unconfirmed'),
+            nearer_surface_with_image_features:T('旧位置有更近表面，仍有图像特征可跟踪','Nearer surface at prior position with image features still tracked'),
             position_conflict:T('实测深度与旧位置持续冲突','Repeated depth conflict at the earlier position'),
             possible_depth_conflict:T('深度与旧位置有差异','Depth differs at the earlier position'),
             detector_not_sampled:T('此帧未运行该检测','Detection was not sampled on this frame'),
