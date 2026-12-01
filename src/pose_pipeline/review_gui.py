@@ -51,10 +51,20 @@ class PublishedScene:
             raise ValueError("Publication changed while loading")
         return self.session.name + ":" + stamp
 
+    def trajectory(self):
+        name = "observations/primary_trajectory.json"
+        source = self.session / name
+        expected = read_json(self.session / "result.json").get("outputs", {}).get(name)
+        if not source.is_file() or not expected:
+            return None
+        if not source.resolve().is_relative_to(self.session) or fingerprint(source) != expected:
+            raise ValueError("Trajectory differs from the published receipt")
+        return source
+
     def snapshot(self):
         return {"session_id": self.session.name, "status": "completed", "mode": "published",
                 "display_name": self.display_name, "scene_context": self.scene_context(),
-                "historical": True, "can_reprocess": False,
+                "historical": True, "can_reprocess": False, "has_trajectory": self.trajectory() is not None,
                 "memory_queries": sorted(self.memories)}
 
     def scene_graph(self, up):
@@ -137,8 +147,13 @@ def review_handler(library, token):
                 if path == "/api/sessions":
                     rows = []
                     for key, scene in library.scenes.items():
-                        record = read_json(scene.session / "result.json")
-                        points = record.get("primary_vertices", 0) + record.get("appended_measured_vertices", 0)
+                        try:
+                            record = read_json(scene.session / "result.json")
+                            points = int(record.get("primary_vertices", 0)) + int(record.get("appended_measured_vertices", 0))
+                        except (OSError, ValueError, TypeError, AttributeError):
+                            rows.append({"id": key, "display_name": scene.display_name, "status": "invalid",
+                                         "mode": "published", "unavailable": True})
+                            continue
                         rows.append({"id": key, "display_name": scene.display_name, "source_name": scene.session.name, "points": points or None,
                                      "status": record.get("status", "incomplete"), "mode": "published"})
                     return self.respond(200, {"current": "", "sessions": rows})
@@ -196,10 +211,15 @@ def review_handler(library, token):
                                 return self.respond(404, {"error": "No observed terms"})
                             return self.respond(200, bundle["term_ids"].tobytes(), "application/octet-stream")
                         return self.respond(200, bundle["data"].tobytes(), "application/octet-stream")
+                    if action == "trajectory.json":
+                        source = scene.trajectory()
+                        if source is None:
+                            return self.respond(404, {"error": "Trajectory unavailable"})
+                        return self.respond(200, source.read_bytes(), filename=sid+"-trajectory.json")
                     if action == "final.ply":
                         return self.respond(200, files[0].read_bytes(), "application/octet-stream", filename=sid+".ply")
                 self.respond(404, {"error": "Unknown review resource"})
-            except (OSError, ValueError, TypeError, KeyError) as error:
+            except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
                 self.respond(409, {"error": str(error)})
 
         def do_POST(self):

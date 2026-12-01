@@ -15,7 +15,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.viewer-top{positi
 #airCursor.holding{background:#30d15850;box-shadow:0 0 0 8px #30d15818,0 0 30px #30d15870}
 #airCursor.needs-open{border-color:#ff9f0a;box-shadow:0 0 0 5px #ff9f0a18}
 @media(prefers-reduced-motion:reduce){#airCursor{transition:none}}
-.review .camera-card,.review .progress-card,.review #optsRow,.review #dlTraj,.review .metric:nth-child(-n+3),.review .metric:nth-child(5){display:none!important}
+.review .camera-card,.review .progress-card,.review #optsRow,.review .metric:nth-child(-n+3),.review .metric:nth-child(5){display:none!important}
 .review #status,.record-title{overflow-wrap:anywhere}.review .status{font-size:clamp(18px,3vw,28px)}
 #objectSearch{margin:2px 0 8px}.review .record-row:focus-visible,.object-row:focus-visible{outline:2px solid #8fc6ff;outline-offset:-2px}
 </style></head><body data-mode="capture">
@@ -527,7 +527,7 @@ function render(state){
  $('path').textContent=state.session||'';syncViewControls();renderObjects();updateObjectCaption();
  const stamp=currentSessionId+':'+capture.frames;
  if(READONLY&&capture.frames&&!EMBED&&stamp!==previewStamp){previewStamp=stamp;setCameraImages(sessionBase()||BASE,capture.frames)}
- if(REVIEW){$('hint').textContent=T('选择开放类别或实例，查看原色与语义。','Select a class or instance to inspect its RGB and semantic map.');$('frames').textContent='—';$('elapsed').textContent='—';}
+ if(REVIEW){$('dlTraj').hidden=!state.has_trajectory;$('hint').textContent=T('选择开放类别或实例，查看原色与语义。','Select a class or instance to inspect its RGB and semantic map.');$('frames').textContent='—';$('elapsed').textContent='—';}
  syncCameraPreview();
 }
 function canStandby(){return !READONLY&&!EMBED&&lastState?.mode==='wireless'&&!['starting','recording','stopping','cancelling'].includes(lastState?.status)}
@@ -603,7 +603,7 @@ async function loadSessions(){
    const bar=document.createElement('span');bar.className='record-bar';bar.style.background=record.status==='completed'?'var(--green)':record.status==='active'?'#0a84ff':record.status==='failed'?'var(--red)':record.status==='captured'||record.status==='incomplete'?'#ff9f0a':'#8e8e93';
    const copy=document.createElement('span');copy.className='record-copy';const title=document.createElement('span');title.className='record-title';
    const name=document.createElement('span');name.title=record.source_name||record.id;name.textContent=record.display_name||sessionName(record.id);const tag=document.createElement('span');tag.className='record-tag';tag.textContent=modeLabel(record.mode);title.append(name,tag);
-   const meta=document.createElement('span');meta.className='record-meta';meta.style.display='block';meta.textContent=[record.unavailable?T('记录编号重复','Duplicate record ID'):(labels()[record.status]||record.status),record.frames!=null?record.frames.toLocaleString()+T(' 帧',' frames'):null,record.points!=null?record.points.toLocaleString()+T(' 点',' points'):null].filter(Boolean).join(' · ');
+   const meta=document.createElement('span');meta.className='record-meta';meta.style.display='block';meta.textContent=[record.unavailable?(record.status==='ambiguous'?T('记录编号重复','Duplicate record ID'):T('记录损坏','Invalid record')):(labels()[record.status]||record.status),record.frames!=null?record.frames.toLocaleString()+T(' 帧',' frames'):null,record.points!=null?record.points.toLocaleString()+T(' 点',' points'):null].filter(Boolean).join(' · ');
    copy.append(title,meta);const chevron=document.createElement('span');chevron.className='record-chevron';chevron.textContent='›';link.append(bar,copy,chevron);return link;
   });
   if(!rows.length){const empty=document.createElement('div');empty.className='empty-records';const title=document.createElement('strong');title.textContent='暂无扫描记录';const hint=document.createElement('span');hint.textContent='完成第一次扫描后，会在这里保留结果。';empty.append(title,hint);rows.push(empty)}

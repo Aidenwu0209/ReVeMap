@@ -106,7 +106,7 @@ def get(handler, controller, path):
             handler.respond(200, graph, filename=(path.split("/")[2] if path.startswith("/s/") else "current") + '-scene-graph.json')
         else:
             handler.respond(200, graph)
-    except (ValueError, OSError, KeyError, TypeError, IndexError) as error:
+    except (ValueError, OSError, KeyError, TypeError, IndexError, RuntimeError) as error:
         handler.respond(409, {'error': str(error)})
     return True
 
@@ -145,6 +145,6 @@ def post(handler, controller, path):
                 raise ValueError('地图在查询期间发生变化，请重试。')
             result.update(context=context, map_sha256=graph['map_sha256'])
             handler.respond(200, {'query_result': result, 'state': view.snapshot()})
-    except (ValueError, OSError, KeyError, TypeError, IndexError) as error:
+    except (ValueError, OSError, KeyError, TypeError, IndexError, RuntimeError) as error:
         handler.respond(409, {'error': str(error)})
     return True
