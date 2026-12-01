@@ -84,7 +84,16 @@
       el('sceneEvidence').appendChild(row);
     }
   }
+  function syncQueryScene() {
+    const next = JSON.stringify([currentSessionId,lastState?.scene_context,lastState?.status === 'completed']);
+    if (next === identity) return;
+    identity = next;
+    cancelQuery();
+    clear();
+    el('sceneAnswer').textContent = T('查询范围为当前地图中的预测对象。','Search the objects recorded in this map.');
+  }
   async function run(payload) {
+    syncQueryScene();
     if (pending || lastState?.status !== 'completed') return;
     const sid = currentSessionId, context = lastState.scene_context, base = source();
     const request = new AbortController(); pending = request; el('sceneAsk').disabled = true; el('sceneAnswer').textContent = T('正在查询…','Searching…');
@@ -219,7 +228,6 @@
     syncMemory();
     const available = lastState?.status === 'completed'; panel.hidden = !available; toggle.hidden = !available;
     retry.hidden = EMBED || !lastState?.can_reprocess || ['starting','recording','stopping','mapping','cancelling'].includes(lastState?.status);
-    const next = JSON.stringify([currentSessionId,lastState?.scene_context,available]);
-    if (next !== identity) { identity = next; cancelQuery(); clear(); el('sceneAnswer').textContent = T('查询范围为当前地图中的预测对象。','Search the objects recorded in this map.'); }
+    syncQueryScene();
   }, 400);
 })();
