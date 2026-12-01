@@ -29,4 +29,3 @@ def test_one_wrongly_labeled_tilted_floor_cannot_provide_gravity():
     labels=np.repeat([1,2],len(xy))
     up,evidence=consensus_up(np.vstack((floor,wall)),labels,{'1':'floor','2':'wall'},cameras,{'source':'unresolved'})
     assert up is None and evidence['source']=='unresolved'
-

@@ -71,4 +71,3 @@ def consensus_up(xyz, semantic, classes, cameras, previous):
         "camera_up_agreement": float(camera_agreement),
         "global_floor_inlier_share": previous.get("floor_inlier_share"),
     }
-

@@ -20,6 +20,10 @@ revemap review "/path/to/extracted/maps" --memory "/path/to/query/memory.json"
 
 自由文本查询可按录制帧号或采集时间回看对象的最后一次观测、原始图像和定位依据。接口见[按时间查询对象](docs/temporal-object-query.md)。
 
+观察历史按最近实测帧排序；可填写轨迹编号，回看指定物体离开视野前的原图。空间查询区分“在正上方”“比它高”和“由它支撑”，例如 `find laptops supported by #27`。
+
+`tools/refine_rgb_conflicts.py` 的开放地图模式支持两个可选参数。使用 `--complete-boundaries` 时，已有子实例可从经过深度与遮挡检查的多个视角补齐表面。使用 `--observed-gap-terms` 时，未命名点可采用多个视角一致的自由文本名称，已有具体名称和刚分配给子实例的点受到保护。两个参数均需在原有 RGB-D 观察和物体掩膜的基础上使用。
+
 ## 性能验证
 
 SAM3 worker 复用固定文本特征，并以 mmap/assign 降低权重加载的 CPU 内存。[首轮 352 帧对照](docs/performance-20260924.md)后，新增 3 个 ScanNet 的 120 帧窗口和一段完整 1005 帧录制：SAM3 阶段耗时减少 6.28%–6.89%、进程峰值 RSS 降低约 41%，掩码、裁图和固定几何上的融合地图一致。VLM 批处理离线试验虽有提速，但出现名称变化，未启用。验证范围和瓶颈分析见 [多场景与 VLM 报告](docs/performance-multiscene-20260924.md)。
