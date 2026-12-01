@@ -102,6 +102,7 @@ def write_default(
     name_source_masks=None,
     scene_objects=None,
     supporting_scene_objects=None,
+    interior_policy="off",
 ):
     overlay, display_classes, stats = repair(
         original,
@@ -158,6 +159,18 @@ def write_default(
         np.savez_compressed(dest / "corroborated_regions.npz", **extra)
         overlay = combine_layers(base, overlay, extra)
         overlay = combine_layers(base, overlay, extended)
+        if interior_policy != "off":
+            from complete_observed_interiors import complete
+
+            for accepted in (extra, extended):
+                labels[accepted["index"]] = accepted["label_id"]
+                instances[accepted["index"]] = accepted["instance_id"]
+            interior, stats["observed_interiors"] = complete(
+                original, base, labels, instances, display_classes, native_classes, sensor=sensor,
+                native_trajectory=trajectory, discovery_dir=support, primary_trajectory=primary,
+                secondary_trajectory=secondary, source_index=native_index, mask_dir=mask_dir, policy=interior_policy,
+            )
+            overlay = combine_layers(base, overlay, interior)
         stats["changed"] = int(np.count_nonzero(overlay["label_id"] != base["semantic_id"][overlay["index"]]))
     elif supporting_scene_objects is not None:
         raise ValueError("Additional observations require the original scene object archive")
