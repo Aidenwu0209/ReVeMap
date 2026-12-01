@@ -12,10 +12,11 @@ SCHEMA = "revemap.scene_query.v1"
 PLURALS = {"chairs": "chair", "tables": "table", "monitors": "monitor", "books": "book",
            "bottles": "bottle", "cups": "cup", "cabinets": "cabinet", "lamps": "lamp",
            "doors": "door", "windows": "window", "sofas": "sofa", "beds": "bed",
-           "boxes": "box", "curtains": "curtain", "cameras": "camera", "tripods": "tripod"}
+           "laptops": "laptop", "boxes": "box", "curtains": "curtain", "cameras": "camera", "tripods": "tripod"}
 CN_RELATIONS = {"附近": "near", "旁边": "near", "上方": "above", "下方": "below",
                 "包围盒内": "inside", "包围盒里面": "inside", "包围盒包含": "inside",
-                "最近": "nearest"}
+                "最近": "nearest", "上": "supported_by", "上面": "supported_by", "支撑": "supported_by"}
+EN_SUPPORT = {"on", "on top of", "resting on", "supported by"}
 
 
 class UnsupportedQuery(ValueError):
@@ -35,7 +36,7 @@ def label_text(text):
 
 
 def reference_text(text):
-    text = re.sub(r"^(?:位于|在|离|距离)", "", text.strip())
+    text = re.sub(r"^(?:放置在|放在|摆在|位于|在|离|距离|由)", "", text.strip())
     text = re.sub(r"的$", "", text).strip()
     match = re.fullmatch(r"(?:实例\s*#?\s*|#|instance\s*#?\s*)([1-9]\d*)", text, re.I)
     if match:
@@ -64,11 +65,11 @@ def parse_question(question):
         target = None
         for index, part in enumerate(parts):
             part = part.strip()
-            match = re.fullmatch(r"(.+?)(包围盒里面|包围盒包含|包围盒内|附近|旁边|上方|下方|最近)(.*)", part)
+            match = re.fullmatch(r"(.+?)(包围盒里面|包围盒包含|包围盒内|附近|旁边|上方|下方|最近|上面|上(?=的|有|放|摆|是|$)|支撑(?=的))(.*)", part)
             if match:
                 ref, relation, tail = match.groups()
                 conditions.append({"relation": CN_RELATIONS[relation], "reference": reference_text(ref)})
-                tail = re.sub(r"^(?:的|有|是|可以找到)*", "", tail)
+                tail = re.sub(r"^(?:的|有|是|放着|摆着|可以找到)*", "", tail)
                 tail = re.sub(r"^(?:哪些|多少|几)[个把张本台盏]?", "", tail)
                 tail = re.sub(r"^(?:的|有)", "", tail)
                 if tail:
@@ -83,20 +84,23 @@ def parse_question(question):
     else:
         text = re.sub(r"^(?:how many |count |find |list |show )", "", text)
         text = re.sub(r"\s+(?:are there|were detected|are detected)(?: in (?:the )?(?:current )?map)?$", "", text)
-        text = re.sub(r"\s+(?:that are|which are|are|is)\s+", " ", text)
         text = re.sub(r"^what(?: objects)? (?:are|is) ", "objects ", text)
+        text = re.sub(r"\s+(?:that are|which are|are|is)\s+", " ", text)
         parts = re.split(r"\s+and\s+", text)
         target = None
         for index, part in enumerate(parts):
-            match = re.fullmatch(r"(.*?)\b(near|above|below|inside|nearest to)\s+(.+)", part)
+            match = re.fullmatch(r"(.*?)\b(near|above|below|inside|nearest to|supported by|resting on|on top of|on)\s+(.+)", part)
             if match:
                 prefix, relation, ref = match.groups()
                 if prefix.strip():
                     if index:
                         raise UnsupportedQuery("A target is only allowed before the first relation.")
                     target = label_text(prefix)
-                conditions.append({"relation": "nearest" if relation == "nearest to" else relation,
-                                   "reference": reference_text(ref)})
+                if relation in EN_SUPPORT:
+                    relation = "supported_by"
+                elif relation == "nearest to":
+                    relation = "nearest"
+                conditions.append({"relation": relation, "reference": reference_text(ref)})
             elif len(parts) == 1:
                 target = label_text(part)
             else:

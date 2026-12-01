@@ -16,6 +16,7 @@ from .contracts import sha256_file
 
 SCHEMA = "revemap.scene_graph.v1"
 ALIASES = {
+    "笔记本电脑": "laptop", "桌面": "table",
     "椅子": "chair", "桌子": "table", "沙发": "sofa", "床": "bed",
     "柜子": "cabinet", "灯": "lamp", "门": "door", "窗户": "window",
     "书": "book", "显示器": "monitor", "瓶子": "bottle", "杯子": "cup",

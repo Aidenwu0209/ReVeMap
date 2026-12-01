@@ -86,3 +86,23 @@ def test_invalid_plan_rejected_and_graph_unchanged():
     for plan in [{'operation':'eval'}, {'conditions':[{'relation':'near','reference':{'instance_id':True}}]},
                  {'conditions':[],'sql':'DELETE'}, {'conditions':[{'relation':'near','reference':{'label':'table','instance_id':1}}]}]:
         with pytest.raises(ValueError):validate_plan(plan)
+
+
+@pytest.mark.parametrize("question,label", [
+    ("find laptops supported by #27", "laptop"),
+    ("laptops resting on #27", "laptop"),
+    ("what is on top of #27?", None),
+    ("what objects are on #27?", None),
+    ("放在实例#27上的笔记本电脑", "laptop"),
+    ("由实例#27支撑的笔记本电脑", "laptop"),
+    ("实例#27上放着什么？", None),
+])
+def test_contact_queries_require_a_support_edge(question, label):
+    plan = parse_question(question)
+    assert plan["label"] == label
+    assert plan["conditions"] == [{"relation": "supported_by", "reference": {"instance_id": 27}}]
+
+
+def test_elevation_is_still_a_separate_relation():
+    assert parse_question("what is above the table?")["conditions"][0]["relation"] == "above"
+    assert parse_question("桌子上方有哪些物体")["conditions"][0]["relation"] == "above"
