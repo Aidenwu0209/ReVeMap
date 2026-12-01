@@ -2,25 +2,37 @@ import Foundation
 import ImageIO
 import Vision
 
-// Inspect the actual frame captured by simctl, including applications that render in landscape.
-guard CommandLine.arguments.count > 2 else { exit(2) }
+// Verify both the controls and their placement on the unrotated portrait display.
+guard CommandLine.arguments.count >= 5,
+      let maximumAnchorTop = Double(CommandLine.arguments[3]) else { exit(2) }
 let url = URL(fileURLWithPath: CommandLine.arguments[1])
+let reportURL = URL(fileURLWithPath: CommandLine.arguments[2])
 guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
       let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { exit(2) }
-let expected = CommandLine.arguments.dropFirst(2)
-let orientations: [CGImagePropertyOrientation] = [.up, .right, .left, .down]
-var best = ""
-var highest = -1
-for orientation in orientations {
-    let recognize = VNRecognizeTextRequest()
-    recognize.recognitionLevel = .accurate
-    recognize.recognitionLanguages = ["en-US"]
-    let handler = VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:])
-    try handler.perform([recognize])
-    let text = (recognize.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
-    let count = expected.filter { text.localizedCaseInsensitiveContains($0) }.count
-    if count > highest { highest = count; best = text }
-    if count == expected.count { break }
+let expected = CommandLine.arguments.dropFirst(4)
+let anchor = CommandLine.arguments[4]
+let recognize = VNRecognizeTextRequest()
+recognize.recognitionLevel = .accurate
+recognize.recognitionLanguages = ["en-US"]
+try VNImageRequestHandler(cgImage: image, orientation: .up, options: [:]).perform([recognize])
+let observations = recognize.results ?? []
+let text = observations.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+let anchorTop = observations.compactMap { observation -> Double? in
+    guard observation.topCandidates(1).first?.string.localizedCaseInsensitiveContains(anchor) == true else {
+        return nil
+    }
+    return 1 - Double(observation.boundingBox.maxY)
+}.min()
+
+struct PortraitReport: Encodable {
+    let width: Int, height: Int
+    let anchor: String
+    let topFraction: Double?
+    let maxTopFraction: Double
 }
-print(best)
-exit(highest == expected.count ? 0 : 1)
+let report = PortraitReport(width: image.width, height: image.height, anchor: anchor,
+                            topFraction: anchorTop, maxTopFraction: maximumAnchorTop)
+try JSONEncoder().encode(report).write(to: reportURL)
+print(text)
+let labelsVisible = expected.allSatisfy { text.localizedCaseInsensitiveContains($0) }
+exit(image.height > image.width && labelsVisible && (anchorTop ?? 1) <= maximumAnchorTop ? 0 : 1)

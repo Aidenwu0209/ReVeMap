@@ -33,7 +33,7 @@ struct LanguageToggle: View {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(lang == value ? Color.primary : Color.secondary)
-                .frame(width: 44, height: 24)
+                .frame(width: 44, height: 44)
                 .background {
                     if lang == value {
                         Capsule().fill(Color.primary.opacity(0.16))

@@ -37,17 +37,17 @@ capture() {
     shift
     for _ in {1..12}; do
         xcrun simctl io "$device" screenshot "$out/$page.png"
-        if "$RUNNER_TEMP/read-scan-screen" "$out/$page.png" "$@" >"$out/$page.txt"; then return 0; fi
+        if "$RUNNER_TEMP/read-scan-screen" "$out/$page.png" "$out/$page-layout.json" "$@" >"$out/$page.txt"; then return 0; fi
         sleep 2
     done
     echo "Expected native controls were not visible on the $page screen: $*" >&2
-    cat "$out/$page.txt" >&2
+    cat "$out/$page.txt" "$out/$page-layout.json" >&2
     return 1
 }
 
 # Use persisted app preferences for both tabs and keep all data on the CI runner.
 xcrun simctl launch "$device" com.aidenwu.Scan -appLang en -receiverHost 127.0.0.1 >"$out/scan-launch.txt"
-capture scan "Receiver address" "TCP port"
+capture scan 0.35 "Receiver address" "TCP port" "Start streaming"
 xcrun simctl terminate "$device" com.aidenwu.Scan
 xcrun simctl launch "$device" com.aidenwu.Scan -appLang en -receiverHost 127.0.0.1 --open-sessions >"$out/records-launch.txt"
-capture records "Gallery Room" "Workshop Room"
+capture records 0.25 "Gallery Room" "Workshop Room"

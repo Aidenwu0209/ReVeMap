@@ -406,6 +406,8 @@ struct SessionsView: View {
                                         .foregroundStyle(.primary)
                                         .frame(width: 96, height: 32)
                                         .glassEffect(.regular.interactive(), in: .capsule)
+                                        .frame(minHeight: 44)
+                                        .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -511,6 +513,7 @@ struct SessionsView: View {
             Spacer()
         }
         .padding(.vertical, 2)
+        .frame(minHeight: 44)
     }
 }
 

@@ -114,8 +114,6 @@ struct CaptureView: View {
     private var setupScreen: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Spacer(minLength: 36)
-
                 ZStack {
                     VStack(spacing: 8) {
                         Image(systemName: "cube.transparent")
@@ -165,10 +163,10 @@ struct CaptureView: View {
                     .foregroundStyle(.white.opacity(0.5))
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer(minLength: 32)
             }
-            .padding(.horizontal, 44)
             .frame(maxWidth: 620)
+            .padding(.horizontal, compact ? 16 : 24)
+            .padding(.vertical, 24)
             .frame(maxWidth: .infinity)
         }
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
