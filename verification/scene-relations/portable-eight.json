@@ -1,0 +1,171 @@
+[
+  {
+    "scene": "20261016_171833_middle_of_second_floor_3dc3de34",
+    "nodes": 95,
+    "edges": 524,
+    "near": 428,
+    "gravity": {
+      "source": "unavailable",
+      "missing_file": "observations/primary_trajectory.json"
+    },
+    "first_node_near": [
+      15,
+      16,
+      18,
+      62,
+      63
+    ],
+    "named_nodes": 1,
+    "source": "4fe17aa26ee8c02667c3afd4ac2526d2fb4d5ec3301dc9ee59dff82adff30753"
+  },
+  {
+    "scene": "20261016_174549_left_of_second_floor_566efd20",
+    "nodes": 63,
+    "edges": 236,
+    "near": 204,
+    "gravity": {
+      "source": "unavailable",
+      "missing_file": "observations/primary_trajectory.json"
+    },
+    "first_node_near": [
+      10,
+      15,
+      21,
+      25,
+      44,
+      45
+    ],
+    "named_nodes": 1,
+    "source": "37a5a0fe440ca13ba997c6621489f54717e87154ee348bd7c02e14085b6766a6"
+  },
+  {
+    "scene": "20261016_175416_left_of_first_floor_4e750600",
+    "nodes": 121,
+    "edges": 416,
+    "near": 338,
+    "gravity": {
+      "source": "unavailable",
+      "missing_file": "observations/primary_trajectory.json"
+    },
+    "first_node_near": [
+      27,
+      31,
+      64,
+      66,
+      88
+    ],
+    "named_nodes": 0,
+    "source": "f06f633fb0a4576ecf1ad4bb51f03d7a4110bd68e4095b6aee1e2a6337e22b77"
+  },
+  {
+    "scene": "20261016_180503_right_of_first_floor_e8b940e5",
+    "nodes": 49,
+    "edges": 79,
+    "near": 64,
+    "gravity": {
+      "source": "unavailable",
+      "missing_file": "observations/primary_trajectory.json"
+    },
+    "first_node_near": [
+      18,
+      19
+    ],
+    "named_nodes": 0,
+    "source": "b6a1c3714f27125f3b902f56a6bd5009e8f6aceaacac16a59916dd56c43ed319"
+  },
+  {
+    "scene": "20261016_194304_full_of_first_floor_1bd66ec5",
+    "nodes": 134,
+    "edges": 452,
+    "near": 356,
+    "gravity": {
+      "source": "unavailable",
+      "missing_file": "observations/primary_trajectory.json"
+    },
+    "first_node_near": [
+      44,
+      56,
+      91,
+      92,
+      93,
+      94,
+      100,
+      110,
+      111,
+      113,
+      114,
+      150
+    ],
+    "named_nodes": 1,
+    "source": "4e8f56e83377ce3aecf733745461156fdef0f831f722b84a9de26d00bfc09639"
+  },
+  {
+    "scene": "20261016_202400_right_of_third_floor_8c1bb866",
+    "nodes": 54,
+    "edges": 158,
+    "near": 146,
+    "gravity": {
+      "source": "unavailable",
+      "missing_file": "observations/primary_trajectory.json"
+    },
+    "first_node_near": [
+      9,
+      10,
+      12,
+      15,
+      22,
+      24,
+      27,
+      40,
+      41,
+      42,
+      43,
+      48
+    ],
+    "named_nodes": 0,
+    "source": "23be9eb713f16d6a34a33ebef121c3e2c12c8e7702325f396f091bee5b452f53"
+  },
+  {
+    "scene": "20261016_203454_left_of_third_floor_7bb82e5d",
+    "nodes": 69,
+    "edges": 207,
+    "near": 185,
+    "gravity": {
+      "source": "unavailable",
+      "missing_file": "observations/primary_trajectory.json"
+    },
+    "first_node_near": [
+      3,
+      13,
+      50,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      69
+    ],
+    "named_nodes": 0,
+    "source": "83af3e6a1cb3bed9228602f16a7aeaea0e2938fa646b9ec14775d1be58937e22"
+  },
+  {
+    "scene": "20261016_205249_full_of_third_floor_e09cc6fc",
+    "nodes": 120,
+    "edges": 396,
+    "near": 298,
+    "gravity": {
+      "source": "unavailable",
+      "missing_file": "observations/primary_trajectory.json"
+    },
+    "first_node_near": [
+      114,
+      115,
+      116
+    ],
+    "named_nodes": 1,
+    "source": "5207f7fa7f782e26769157c7c7f3737e4e92e2e047920f285a9adcc7283086b5"
+  }
+]

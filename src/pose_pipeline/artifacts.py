@@ -16,7 +16,7 @@ ARTIFACT_FILENAME = "ARTIFACTS.json"
 
 
 def _read(path):
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_bytes())
 
 
 def _identity(manifest_path, trajectory_path, scene_id=None, dataset=None):

@@ -76,7 +76,13 @@ def add_commands(commands):
                      help='reuse verified completed mapping/SAM3 in a NEW output; rerun later stages')
     def deploy(args):
         from .pipeline import run
-        print(json.dumps(run(args), indent=2))
+        from ..scene_graph import build_from_artifacts
+        from ..live_io import atomic_json
+        result = run(args)
+        graph = build_from_artifacts(result["artifacts"])
+        path = args.output / "scene_graph.json"
+        atomic_json(path, graph)
+        print(json.dumps({**result, "scene_graph": str(path.resolve())}, indent=2))
     run.set_defaults(handler=deploy)
     enhance = commands.add_parser("enhance-semantic", help="replay verified P2 and grounded naming on frozen geometry")
     enhance.add_argument("--bundle", type=Path, required=True)

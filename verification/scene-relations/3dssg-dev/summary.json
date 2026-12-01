@@ -1,0 +1,79 @@
+{
+  "scenes": [
+    "bf9a3de9-45a5-2e80-8022-277108d67404",
+    "d7d40d4e-7a5d-2b36-97e7-34324c52ac42",
+    "0988ea72-eb32-2e61-8344-99e2283c2728",
+    "7747a50c-9431-24e8-877d-e60c3a341cc2",
+    "bcb0fe06-4f39-2c70-9c24-a8dd7496c2f8",
+    "38770ca1-86d7-27b8-8619-ab66f67d9adf",
+    "4d3d82b0-8cf4-2e04-80a8-c955ea964c2f",
+    "742e8f15-be0a-294e-9ebb-6c72dbcb9662",
+    "8eabc45f-5af7-2f32-8528-640861d2a135",
+    "43b8cae1-6678-2e38-9865-c19c07c25015",
+    "0cac7584-8d6f-2d13-8df8-c05e4307b418",
+    "4238490c-60a7-271e-9f38-3c651e3b3912"
+  ],
+  "results": {
+    "boxes/near": {
+      "positive": 173,
+      "negative": 7932,
+      "tp": 173,
+      "fn": 0,
+      "fp": 0,
+      "tn": 7932,
+      "unlisted": 2387,
+      "all_predicted": 2560
+    },
+    "boxes/above": {
+      "positive": 342,
+      "negative": 340,
+      "tp": 28,
+      "fn": 314,
+      "fp": 0,
+      "tn": 340,
+      "unlisted": 770,
+      "all_predicted": 798
+    },
+    "boxes/supported_by": {
+      "positive": 241,
+      "negative": 239,
+      "tp": 4,
+      "fn": 237,
+      "fp": 0,
+      "tn": 239,
+      "unlisted": 56,
+      "all_predicted": 60
+    },
+    "measured/near": {
+      "positive": 173,
+      "negative": 7932,
+      "tp": 173,
+      "fn": 0,
+      "fp": 0,
+      "tn": 7932,
+      "unlisted": 2387,
+      "all_predicted": 2560
+    },
+    "measured/above": {
+      "positive": 342,
+      "negative": 340,
+      "tp": 139,
+      "fn": 203,
+      "fp": 0,
+      "tn": 340,
+      "unlisted": 873,
+      "all_predicted": 1012
+    },
+    "measured/supported_by": {
+      "positive": 241,
+      "negative": 239,
+      "tp": 111,
+      "fn": 130,
+      "fp": 0,
+      "tn": 239,
+      "unlisted": 162,
+      "all_predicted": 273
+    }
+  },
+  "reference_sha256": "70e13fa2291688ac18973f44731172618502830b76955feccc207e0967c70982"
+}

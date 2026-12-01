@@ -1,0 +1,230 @@
+{
+  "175416_303": {
+    "objects": {
+      "laptop": {
+        "id": 27,
+        "points": 98,
+        "winner_share": 0.8877551020408163,
+        "hist": {
+          "0": 11,
+          "27": 87
+        },
+        "reason": "bound"
+      },
+      "white table": {
+        "id": 27,
+        "points": 49,
+        "winner_share": 1.0,
+        "hist": {
+          "27": 49
+        },
+        "reason": "bound"
+      },
+      "left carton": {
+        "id": 64,
+        "points": 98,
+        "winner_share": 1.0,
+        "hist": {
+          "64": 98
+        },
+        "reason": "bound"
+      },
+      "back fan": {
+        "id": 0,
+        "points": 3,
+        "winner_share": 1.0,
+        "hist": {
+          "0": 3
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "rear tool cabinet": {
+        "id": 0,
+        "points": 16,
+        "winner_share": 1.0,
+        "hist": {
+          "0": 16
+        },
+        "reason": "missing_or_ambiguous"
+      }
+    },
+    "source_scene": "20261016_175416_left_of_first_floor_4e750600",
+    "map_sha256": "68b69efd168c5d4814ff031a638d52e8d70518a3a420b804cf86276dfc0e6338",
+    "color_sha256": "3929e976e2559451a664e0e1fc677252f14b2e880933c885ffe3237474a513aa",
+    "gravity": {
+      "source": "measured_floor_and_estimated_cameras",
+      "floor_inlier_share": 0.345171588188348
+    },
+    "nodes": 128,
+    "edges": 490
+  },
+  "194304_0": {
+    "objects": {
+      "left red cabinet": {
+        "id": 0,
+        "points": 98,
+        "winner_share": 1.0,
+        "hist": {
+          "0": 98
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "right tool drawers": {
+        "id": 0,
+        "points": 98,
+        "winner_share": 1.0,
+        "hist": {
+          "0": 98
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "white noticeboard": {
+        "id": 0,
+        "points": 98,
+        "winner_share": 1.0,
+        "hist": {
+          "0": 98
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "small upper carton": {
+        "id": 67,
+        "points": 49,
+        "winner_share": 1.0,
+        "hist": {
+          "67": 49
+        },
+        "reason": "bound"
+      },
+      "black tall cabinet": {
+        "id": 0,
+        "points": 79,
+        "winner_share": 1.0,
+        "hist": {
+          "0": 79
+        },
+        "reason": "missing_or_ambiguous"
+      }
+    },
+    "source_scene": "20261016_194304_full_of_first_floor_1bd66ec5",
+    "map_sha256": "635cbf9d1b73fd0927e64e6f105b5ec0cfb6064e2b18fefffa3bb446df37bad4",
+    "color_sha256": "306bb85821aedaa602ea38734647a3cfeef0ba35b4e0fb7cc8f3e4ed6f8121eb",
+    "gravity": {
+      "source": "measured_floor_and_estimated_cameras",
+      "floor_inlier_share": 0.11385842472582253
+    },
+    "nodes": 139,
+    "edges": 483
+  },
+  "203454_0": {
+    "objects": {
+      "box": {
+        "id": 0,
+        "points": 93,
+        "winner_share": 0.9139784946236559,
+        "hist": {
+          "0": 85,
+          "5": 8
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "bar table": {
+        "id": 0,
+        "points": 71,
+        "winner_share": 1.0,
+        "hist": {
+          "0": 71
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "right stool": {
+        "id": 0,
+        "points": 59,
+        "winner_share": 0.8305084745762712,
+        "hist": {
+          "0": 49,
+          "15": 10
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "left display cabinet": {
+        "id": 0,
+        "points": 8,
+        "winner_share": 1.0,
+        "hist": {
+          "0": 8
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "white low cabinet": {
+        "id": 35,
+        "points": 98,
+        "winner_share": 0.9591836734693877,
+        "hist": {
+          "0": 4,
+          "35": 94
+        },
+        "reason": "bound"
+      }
+    },
+    "source_scene": "20261016_203454_left_of_third_floor_7bb82e5d",
+    "map_sha256": "416007aac2c582332b176828663830a040b235ff95e554336cfa8b774c0af2da",
+    "color_sha256": "209466635b124bf451168e00e9961f66ff4efc4097ace97a2a17e6fe9dfafe5d",
+    "gravity": {
+      "source": "measured_floor_and_estimated_cameras",
+      "floor_inlier_share": 0.4600319744204636
+    },
+    "nodes": 70,
+    "edges": 213
+  },
+  "202400_0": {
+    "objects": {
+      "back monitor": {
+        "id": 56,
+        "points": 32,
+        "winner_share": 0.65625,
+        "hist": {
+          "0": 11,
+          "56": 21
+        },
+        "reason": "bound"
+      },
+      "monitor desk": {
+        "id": 0,
+        "points": 24,
+        "winner_share": 0.875,
+        "hist": {
+          "0": 21,
+          "35": 3
+        },
+        "reason": "missing_or_ambiguous"
+      },
+      "armchair": {
+        "id": 44,
+        "points": 78,
+        "winner_share": 0.9358974358974359,
+        "hist": {
+          "0": 5,
+          "44": 73
+        },
+        "reason": "bound"
+      },
+      "glass partition": {
+        "id": 0,
+        "points": 0,
+        "reason": "no_depth"
+      }
+    },
+    "source_scene": "20261016_202400_right_of_third_floor_8c1bb866",
+    "map_sha256": "841023f6b6349aee8eef53c1639cdf5843defcdbd57bab67eab099c823a3b243",
+    "color_sha256": "391a46be26ff88c6034225dc6242a2f247a30064cbf06c79d20e34e2f6a722e8",
+    "gravity": {
+      "source": "measured_floor_and_estimated_cameras",
+      "floor_inlier_share": 0.5640974836536556,
+      "camera_above_share": 1.0,
+      "secondary_floor_spread_m": 1.2004310301845607
+    },
+    "nodes": 53,
+    "edges": 198
+  }
+}

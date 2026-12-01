@@ -1,0 +1,121 @@
+frame,source,target,relation,truth,method,matched,predicted,outcome
+175416_303,back fan,white table,supported_by,False,original_default,False,False,unresolved_negative
+175416_303,laptop,left carton,supported_by,False,original_default,False,False,unresolved_negative
+175416_303,laptop,white table,above,True,original_default,False,False,FN
+175416_303,laptop,white table,near,True,original_default,False,False,FN
+175416_303,laptop,white table,supported_by,True,original_default,False,False,FN
+175416_303,left carton,white table,near,True,original_default,True,True,TP
+175416_303,left carton,white table,supported_by,False,original_default,False,False,unresolved_negative
+175416_303,white table,laptop,above,False,original_default,False,False,unresolved_negative
+175416_303,white table,laptop,supported_by,False,original_default,False,False,unresolved_negative
+175416_303,back fan,white table,supported_by,False,boxes,False,False,unresolved_negative
+175416_303,laptop,left carton,supported_by,False,boxes,False,False,unresolved_negative
+175416_303,laptop,white table,above,True,boxes,False,False,FN
+175416_303,laptop,white table,near,True,boxes,False,False,FN
+175416_303,laptop,white table,supported_by,True,boxes,False,False,FN
+175416_303,left carton,white table,near,True,boxes,True,True,TP
+175416_303,left carton,white table,supported_by,False,boxes,False,False,unresolved_negative
+175416_303,white table,laptop,above,False,boxes,False,False,unresolved_negative
+175416_303,white table,laptop,supported_by,False,boxes,False,False,unresolved_negative
+175416_303,back fan,white table,supported_by,False,measured,False,False,unresolved_negative
+175416_303,laptop,left carton,supported_by,False,measured,False,False,unresolved_negative
+175416_303,laptop,white table,above,True,measured,False,False,FN
+175416_303,laptop,white table,near,True,measured,False,False,FN
+175416_303,laptop,white table,supported_by,True,measured,False,False,FN
+175416_303,left carton,white table,near,True,measured,True,True,TP
+175416_303,left carton,white table,supported_by,False,measured,False,False,unresolved_negative
+175416_303,white table,laptop,above,False,measured,False,False,unresolved_negative
+175416_303,white table,laptop,supported_by,False,measured,False,False,unresolved_negative
+194304_0,black tall cabinet,small upper carton,above,False,original_default,False,False,unresolved_negative
+194304_0,left red cabinet,right tool drawers,near,True,original_default,False,False,FN
+194304_0,left red cabinet,right tool drawers,supported_by,False,original_default,False,False,unresolved_negative
+194304_0,right tool drawers,white noticeboard,above,False,original_default,False,False,unresolved_negative
+194304_0,small upper carton,black tall cabinet,above,True,original_default,False,False,FN
+194304_0,small upper carton,right tool drawers,supported_by,False,original_default,False,False,unresolved_negative
+194304_0,white noticeboard,right tool drawers,above,True,original_default,False,False,FN
+194304_0,white noticeboard,right tool drawers,supported_by,False,original_default,False,False,unresolved_negative
+194304_0,black tall cabinet,small upper carton,above,False,boxes,False,False,unresolved_negative
+194304_0,left red cabinet,right tool drawers,near,True,boxes,False,False,FN
+194304_0,left red cabinet,right tool drawers,supported_by,False,boxes,False,False,unresolved_negative
+194304_0,right tool drawers,white noticeboard,above,False,boxes,False,False,unresolved_negative
+194304_0,small upper carton,black tall cabinet,above,True,boxes,False,False,FN
+194304_0,small upper carton,right tool drawers,supported_by,False,boxes,False,False,unresolved_negative
+194304_0,white noticeboard,right tool drawers,above,True,boxes,False,False,FN
+194304_0,white noticeboard,right tool drawers,supported_by,False,boxes,False,False,unresolved_negative
+194304_0,black tall cabinet,small upper carton,above,False,measured,False,False,unresolved_negative
+194304_0,left red cabinet,right tool drawers,near,True,measured,False,False,FN
+194304_0,left red cabinet,right tool drawers,supported_by,False,measured,False,False,unresolved_negative
+194304_0,right tool drawers,white noticeboard,above,False,measured,False,False,unresolved_negative
+194304_0,small upper carton,black tall cabinet,above,True,measured,False,False,FN
+194304_0,small upper carton,right tool drawers,supported_by,False,measured,False,False,unresolved_negative
+194304_0,white noticeboard,right tool drawers,above,True,measured,False,False,FN
+194304_0,white noticeboard,right tool drawers,supported_by,False,measured,False,False,unresolved_negative
+203454_0,bar table,box,above,False,original_default,False,False,unresolved_negative
+203454_0,bar table,box,supported_by,False,original_default,False,False,unresolved_negative
+203454_0,box,bar table,above,True,original_default,False,False,FN
+203454_0,box,bar table,near,True,original_default,False,False,FN
+203454_0,box,bar table,supported_by,True,original_default,False,False,FN
+203454_0,box,right stool,above,True,original_default,False,False,FN
+203454_0,box,right stool,supported_by,False,original_default,False,False,unresolved_negative
+203454_0,left display cabinet,right stool,near,False,original_default,False,False,unresolved_negative
+203454_0,left display cabinet,right stool,supported_by,False,original_default,False,False,unresolved_negative
+203454_0,left display cabinet,white low cabinet,near,True,original_default,False,False,FN
+203454_0,left display cabinet,white low cabinet,supported_by,False,original_default,False,False,unresolved_negative
+203454_0,right stool,bar table,near,True,original_default,False,False,FN
+203454_0,right stool,bar table,supported_by,False,original_default,False,False,unresolved_negative
+203454_0,right stool,box,above,False,original_default,False,False,unresolved_negative
+203454_0,bar table,box,above,False,boxes,False,False,unresolved_negative
+203454_0,bar table,box,supported_by,False,boxes,False,False,unresolved_negative
+203454_0,box,bar table,above,True,boxes,False,False,FN
+203454_0,box,bar table,near,True,boxes,False,False,FN
+203454_0,box,bar table,supported_by,True,boxes,False,False,FN
+203454_0,box,right stool,above,True,boxes,False,False,FN
+203454_0,box,right stool,supported_by,False,boxes,False,False,unresolved_negative
+203454_0,left display cabinet,right stool,near,False,boxes,False,False,unresolved_negative
+203454_0,left display cabinet,right stool,supported_by,False,boxes,False,False,unresolved_negative
+203454_0,left display cabinet,white low cabinet,near,True,boxes,False,False,FN
+203454_0,left display cabinet,white low cabinet,supported_by,False,boxes,False,False,unresolved_negative
+203454_0,right stool,bar table,near,True,boxes,False,False,FN
+203454_0,right stool,bar table,supported_by,False,boxes,False,False,unresolved_negative
+203454_0,right stool,box,above,False,boxes,False,False,unresolved_negative
+203454_0,bar table,box,above,False,measured,False,False,unresolved_negative
+203454_0,bar table,box,supported_by,False,measured,False,False,unresolved_negative
+203454_0,box,bar table,above,True,measured,False,False,FN
+203454_0,box,bar table,near,True,measured,False,False,FN
+203454_0,box,bar table,supported_by,True,measured,False,False,FN
+203454_0,box,right stool,above,True,measured,False,False,FN
+203454_0,box,right stool,supported_by,False,measured,False,False,unresolved_negative
+203454_0,left display cabinet,right stool,near,False,measured,False,False,unresolved_negative
+203454_0,left display cabinet,right stool,supported_by,False,measured,False,False,unresolved_negative
+203454_0,left display cabinet,white low cabinet,near,True,measured,False,False,FN
+203454_0,left display cabinet,white low cabinet,supported_by,False,measured,False,False,unresolved_negative
+203454_0,right stool,bar table,near,True,measured,False,False,FN
+203454_0,right stool,bar table,supported_by,False,measured,False,False,unresolved_negative
+203454_0,right stool,box,above,False,measured,False,False,unresolved_negative
+202400_0,armchair,monitor desk,near,True,original_default,False,False,FN
+202400_0,armchair,monitor desk,supported_by,False,original_default,False,False,unresolved_negative
+202400_0,back monitor,monitor desk,above,True,original_default,False,False,FN
+202400_0,back monitor,monitor desk,near,True,original_default,False,False,FN
+202400_0,back monitor,monitor desk,supported_by,True,original_default,False,False,FN
+202400_0,glass partition,back monitor,near,False,original_default,False,False,unresolved_negative
+202400_0,glass partition,back monitor,supported_by,False,original_default,False,False,unresolved_negative
+202400_0,monitor desk,back monitor,above,False,original_default,False,False,unresolved_negative
+202400_0,monitor desk,back monitor,supported_by,False,original_default,False,False,unresolved_negative
+202400_0,armchair,monitor desk,near,True,boxes,False,False,FN
+202400_0,armchair,monitor desk,supported_by,False,boxes,False,False,unresolved_negative
+202400_0,back monitor,monitor desk,above,True,boxes,False,False,FN
+202400_0,back monitor,monitor desk,near,True,boxes,False,False,FN
+202400_0,back monitor,monitor desk,supported_by,True,boxes,False,False,FN
+202400_0,glass partition,back monitor,near,False,boxes,False,False,unresolved_negative
+202400_0,glass partition,back monitor,supported_by,False,boxes,False,False,unresolved_negative
+202400_0,monitor desk,back monitor,above,False,boxes,False,False,unresolved_negative
+202400_0,monitor desk,back monitor,supported_by,False,boxes,False,False,unresolved_negative
+202400_0,armchair,monitor desk,near,True,measured,False,False,FN
+202400_0,armchair,monitor desk,supported_by,False,measured,False,False,unresolved_negative
+202400_0,back monitor,monitor desk,above,True,measured,False,False,FN
+202400_0,back monitor,monitor desk,near,True,measured,False,False,FN
+202400_0,back monitor,monitor desk,supported_by,True,measured,False,False,FN
+202400_0,glass partition,back monitor,near,False,measured,False,False,unresolved_negative
+202400_0,glass partition,back monitor,supported_by,False,measured,False,False,unresolved_negative
+202400_0,monitor desk,back monitor,above,False,measured,False,False,unresolved_negative
+202400_0,monitor desk,back monitor,supported_by,False,measured,False,False,unresolved_negative

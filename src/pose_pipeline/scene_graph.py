@@ -72,7 +72,7 @@ def _candidate_pairs(lows, highs, margin, limit):
 
 def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None,
                 world_up=None, near_m=.5, support_gap_m=.05, footprint_overlap=.25,
-                min_points=1, max_relation_candidates=1_000_000):
+                min_points=1, max_relation_candidates=1_000_000, relation_policy="measured"):
     """Build one node per positive instance without changing point labels."""
     xyz = np.asarray(xyz, dtype=float)
     semantic, instance = np.asarray(semantic), np.asarray(instance)
@@ -94,6 +94,8 @@ def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None
         confidence = np.asarray(confidence, dtype=float)
         if confidence.shape != (n,) or not np.isfinite(confidence).all() or np.any((confidence < 0) | (confidence > 1)):
             raise ValueError("confidence must be finite in [0,1]")
+    if relation_policy not in ("measured", "boxes"):
+        raise ValueError("unknown relation policy")
     basis = None if world_up is None else _basis(world_up)
     records = {}
     for row in names or []:
@@ -101,7 +103,7 @@ def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None
         if oid in records:
             raise ValueError("duplicate instance naming record")
         records[oid] = row
-    nodes, projected, omitted = [], {}, []
+    nodes, projected, samples, omitted = [], {}, {}, []
     order = np.argsort(instance, kind="stable")
     ids, starts, sizes = np.unique(instance[order], return_index=True, return_counts=True)
     for oid, start, size in zip(ids, starts, sizes):
@@ -135,17 +137,56 @@ def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None
             "evidence_frames": frames, "evidence": record.get("evidence", []),
         }
         nodes.append(node)
+        if relation_policy == "measured" and len(points) >= 32:
+            # Keep a measured vertex per occupied 4 cm cell; suppress duplicated rays.
+            _, sample = np.unique(np.floor(points / .04).astype(np.int64), axis=0, return_index=True)
+            samples[int(oid)] = points[sample]
         if basis is not None:
             aligned = points @ basis
             projected[int(oid)] = (aligned.min(axis=0), aligned.max(axis=0), aligned.mean(axis=0))
+    edges = relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_overlap,
+                           max_relation_candidates, relation_policy)
+    return {
+        "schema": SCHEMA, "coordinate_units": "metres",
+        "world_up": basis[:, 2].tolist() if basis is not None else None,
+        "relation_scope": "Measured geometry hypotheses, not physical contact verification",
+        "score_scope": "observation scores and class shares are not calibrated probabilities",
+        "parameters": {"near_m": near_m, "support_gap_m": support_gap_m,
+                       "footprint_overlap": footprint_overlap, "min_points": min_points, "relation_policy": relation_policy},
+        "resource_limits": {"max_relation_candidates_per_sweep": max_relation_candidates,
+                            "on_exceeded": "error; no partial graph returned"},
+        "nodes": nodes, "edges": edges, "omitted_small_instances": omitted,
+        "unknown_points": int(np.sum(instance == 0)),
+        "unknown_points_scope": "unassigned instance points; see semantic_unknown_points separately",
+        "unassigned_instance_points": int(np.sum(instance == 0)),
+        "semantic_unknown_points": int(np.sum(semantic == 0)),
+    }
+
+
+def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_overlap,
+                   max_relation_candidates, relation_policy):
+    """Infer edges from measured object statistics and optional measured vertex samples."""
+    from scipy.spatial import cKDTree
+    trees = {}
     edges = []
     for i, j in _candidate_pairs([n["aabb_min_m"] for n in nodes], [n["aabb_max_m"] for n in nodes],
                                  near_m, max_relation_candidates):
         a, b = nodes[i], nodes[j]
         distance = _box_distance(a, b)
-        if distance <= near_m:
+        witness = {}
+        close = distance <= near_m
+        if close and a["instance_id"] in samples and b["instance_id"] in samples:
+            first, second = sorted((a["instance_id"], b["instance_id"]), key=lambda oid: len(samples[oid]))
+            if second not in trees:
+                trees[second] = cKDTree(samples[second])
+            distances = trees[second].query(samples[first], distance_upper_bound=near_m + 1e-9)[0]
+            supported = np.isfinite(distances)
+            close = bool(supported.sum() >= min(3, len(samples[first])))
+            if close:
+                witness = {"surface_gap_m": float(distances.min()), "support_cells": int(supported.sum())}
+        if close:
             edges.append({"source": a["instance_id"], "target": b["instance_id"],
-                          "relation": "near", "symmetric": True, "aabb_gap_m": distance})
+                          "relation": "near", "symmetric": True, "aabb_gap_m": distance, **witness})
         for outer, inner in ((a, b), (b, a)):
             ol, oh = np.asarray(outer["aabb_min_m"]), np.asarray(outer["aabb_max_m"])
             il, ih = np.asarray(inner["aabb_min_m"]), np.asarray(inner["aabb_max_m"])
@@ -153,7 +194,7 @@ def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None
                 edges.append({"source": outer["instance_id"], "target": inner["instance_id"],
                               "relation": "contains", "symmetric": False,
                               "basis": "strict AABB containment, not physical enclosure"})
-    if basis is not None:
+    if projected:
         for i, j in _candidate_pairs([projected[n["instance_id"]][0][:2] for n in nodes],
                                      [projected[n["instance_id"]][1][:2] for n in nodes],
                                      0., max_relation_candidates):
@@ -165,28 +206,23 @@ def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None
                 denominator = min(np.prod(hi_u[:2] - lo_u[:2]), np.prod(hi_l[:2] - lo_l[:2]))
                 share = float(np.prod(overlap) / denominator) if denominator > 0 else 0.
                 gap = float(lo_u[2] - hi_l[2])
-                if share >= footprint_overlap and gap >= -support_gap_m and center_u[2] > center_l[2]:
+                bearing = "box_top"
+                contact_gap = support_gap_m
+                if relation_policy == "measured" and _label(lower["label"]) in ("floor", "carpet", "rug", "mat"):
+                    # A scan floor's highest vertex often belongs to a wall seam. Its
+                    # mean elevation is a better estimate of the load-bearing plane.
+                    gap = float(lo_u[2] - center_l[2])
+                    bearing = "floor_mean_height"
+                if relation_policy == "measured":
+                    contact_gap = support_gap_m + min(.05, .1 * float(hi_u[2] - lo_u[2]))
+                if share >= footprint_overlap and gap >= -contact_gap and center_u[2] > center_l[2]:
                     edge = {"source": upper["instance_id"], "target": lower["instance_id"],
                             "relation": "above", "symmetric": False,
-                            "vertical_gap_m": gap, "footprint_overlap": share}
+                            "vertical_gap_m": gap, "footprint_overlap": share, "bearing_estimate": bearing}
                     edges.append(edge)
-                    if abs(gap) <= support_gap_m:
+                    if abs(gap) <= contact_gap:
                         edges.append({**edge, "relation": "supported_by"})
-    return {
-        "schema": SCHEMA, "coordinate_units": "metres",
-        "world_up": basis[:, 2].tolist() if basis is not None else None,
-        "relation_scope": "AABB/footprint geometric hypotheses, not physical contact verification",
-        "score_scope": "observation scores and class shares are not calibrated probabilities",
-        "parameters": {"near_m": near_m, "support_gap_m": support_gap_m,
-                       "footprint_overlap": footprint_overlap, "min_points": min_points},
-        "resource_limits": {"max_relation_candidates_per_sweep": max_relation_candidates,
-                            "on_exceeded": "error; no partial graph returned"},
-        "nodes": nodes, "edges": edges, "omitted_small_instances": omitted,
-        "unknown_points": int(np.sum(instance == 0)),
-        "unknown_points_scope": "unassigned instance points; see semantic_unknown_points separately",
-        "unassigned_instance_points": int(np.sum(instance == 0)),
-        "semantic_unknown_points": int(np.sum(semantic == 0)),
-    }
+    return edges
 
 
 def build_from_artifacts(source, **options):
@@ -199,10 +235,22 @@ def build_from_artifacts(source, **options):
     required = {"x", "y", "z", "semantic_id", "instance_id"}
     if not required.issubset(vertices.dtype.names or ()):
         raise ValueError("labeled PLY lacks coordinates or instance/semantic IDs")
-    classes = json.loads(paths["classes"].read_text())
-    names = json.loads(paths["names"].read_text()) if "names" in paths else None
+    classes = json.loads(paths["classes"].read_bytes())
+    names = json.loads(paths["names"].read_bytes()) if "names" in paths else None
+    receipt = json.loads(paths["result"].read_bytes())
+    xyz = np.column_stack([vertices[k] for k in "xyz"])
+    gravity = {"source": "explicit" if options.get("world_up") is not None else "unavailable"}
+    checked = {}
+    if receipt.get("display", {}).get("policy") == "observed" and isinstance(receipt.get("outputs"), dict):
+        from .observed_scene import observed_evidence
+        options["world_up"], gravity, names, checked = observed_evidence(
+            paths["map"].parent, receipt, vertices, xyz, classes, options.get("world_up"))
+    elif options.get("world_up") is None and bundle["provenance_bound"]:
+        from .observed_scene import floor_up
+        trajectory = json.loads(paths["trajectory"].read_bytes())
+        options["world_up"], gravity = floor_up(xyz, vertices["semantic_id"], classes, trajectory["poses"])
     graph = build_graph(
-        np.column_stack([vertices[k] for k in ("x", "y", "z")]),
+        xyz,
         vertices["semantic_id"], vertices["instance_id"], classes,
         confidence=vertices["semantic_confidence"] if "semantic_confidence" in vertices.dtype.names else None,
         names=names, **options,
@@ -211,7 +259,9 @@ def build_from_artifacts(source, **options):
                            "map_sha256": sha256_file(paths["map"]),
                            "classes_sha256": sha256_file(paths["classes"]),
                            "source": str(Path(source).resolve())}
-    receipt = json.loads(paths["result"].read_text())
+    graph["gravity_evidence"] = gravity
+    if checked:
+        graph["provenance"].update(observed_evidence_sha256=checked, data_product="observed")
     graph["provenance"].update(data_source=receipt.get("data_source", "completed_map"),
                                source_scope=receipt.get("scope", receipt.get("pipeline_scope")))
     verify_artifact_snapshot(bundle)
@@ -332,10 +382,12 @@ def add_commands(commands):
     build.add_argument("--output", type=Path, required=True)
     build.add_argument("--world-up", nargs=3, type=float, metavar=("X", "Y", "Z"))
     build.add_argument("--near-m", type=float, default=.5)
+    build.add_argument("--relation-policy", choices=("measured", "boxes"), default="measured")
     def run_build(args):
-        graph = build_from_artifacts(args.result, world_up=args.world_up, near_m=args.near_m)
+        graph = build_from_artifacts(args.result, world_up=args.world_up, near_m=args.near_m,
+                                     relation_policy=args.relation_policy)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        with args.output.open("x") as stream:
+        with args.output.open("x", encoding="utf-8") as stream:
             json.dump(graph, stream, ensure_ascii=False, indent=2, allow_nan=False)
             stream.write("\n")
         print(json.dumps({"graph": str(args.output), "objects": len(graph["nodes"]), "relations": len(graph["edges"])}))
@@ -350,13 +402,13 @@ def add_commands(commands):
     group.add_argument("--query-json", type=Path)
     query.add_argument("--reference-id", type=int)
     def run_query(a):
-        graph = json.loads(a.graph.read_text())
+        graph = json.loads(a.graph.read_bytes())
         if a.question is not None or a.query_json is not None:
             if a.label is not None or a.reference_id is not None:
                 raise ValueError("Do not combine a question/query plan with legacy filters")
             from .scene_query import execute_query
             result = execute_query(graph, question=a.question,
-                                   plan=json.loads(a.query_json.read_text()) if a.query_json else None)
+                                   plan=json.loads(a.query_json.read_bytes()) if a.query_json else None)
         else:
             result = query_graph(graph, label=a.label, nearest_to=a.nearest_to,
                                  relation=a.relation, reference_id=a.reference_id)

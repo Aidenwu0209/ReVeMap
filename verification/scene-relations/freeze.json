@@ -1,0 +1,10 @@
+{
+  "description": "Policy and fixed evaluation inputs sealed before either confirmation run.",
+  "sha256": {
+    "src/pose_pipeline/scene_graph.py": "0b92ef9bc204025d4844cb7f763d0cab59c710740ba997a9461652b738ce5c73",
+    "src/pose_pipeline/observed_scene.py": "750ab6c53e06d770d1656ad5efc7f23fa9ce19dcd2a9f419a6a51b5ada41c467",
+    "verification/scene-relations/score_3dssg.py": "f1d0f5f88ed419d55cae0b9be13aea4c02b30a030b9e47bd7054515701a749a8",
+    "verification/scene-relations/score_orbbec.py": "789fb358d0e932ca0ff013bcf315e67aef31b9d399ee3c88450d679f79c22366",
+    "verification/scene-relations/orbbec-rgb-pairs.json": "68625deebdc0b57b02e801cd40ec1d1d2a93088009a1d3fdac0e3aecac3bb968"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "scenes": [
+    "6bde60cb-9162-246f-8cf5-d04f7426e56f",
+    "0cac7540-8d6f-2d13-8eee-36ba2a428e3f",
+    "095821f7-e2c2-2de1-9568-b9ce59920e29",
+    "b05fdd8a-fca0-2d4f-8ac5-f6ae697787f5",
+    "bf9a3da2-45a5-2e80-8219-1f0a216399fe",
+    "c7895f27-339c-2d13-836b-c12dca280261",
+    "4fbad31e-465b-2a5d-84b7-c0ddea978db4",
+    "137a8158-1db5-2cc0-8003-31c12610471e",
+    "0cac75dc-8d6f-2d13-8d08-9c497bd6acdc",
+    "321c8680-a5a8-2a84-85c2-816a26d59516",
+    "0cac7676-8d6f-2d13-8f3a-d7bf7f03e721",
+    "a0905fd9-66f7-2272-9dfb-0483fdcc54c7",
+    "e61b0e04-bada-2f31-82d6-72831a602ba7",
+    "5630cfcf-12bf-2860-8784-83d28a611a83",
+    "422885b3-192d-25fc-84c9-9b80eea1752d",
+    "ab835fae-54c6-29a1-995e-b06cfc555786",
+    "ddc73797-765b-241a-9e2c-097c5989baf6",
+    "5341b7e3-8a66-2cdd-8709-66a2159f0017",
+    "4a9a43d2-7736-2874-874d-d0fad0570e19",
+    "8e0f1c28-9e28-2339-8584-ff06ff93c341",
+    "fcf66d7b-622d-291c-86b8-7db96aebcee3",
+    "75c25975-9ca2-2844-9769-84677f46d4cf",
+    "b05fdd96-fca0-2d4f-88c3-d9dfda85c00e",
+    "1d234022-e280-2b1a-8cec-e9787bb0d7b2",
+    "ba6fdaaa-a4c1-2dca-8163-a52b18bf6b64",
+    "6bde6081-9162-246f-8c4e-ffaf709d17b1",
+    "4138582f-a238-2435-8332-6902542c2823",
+    "280d8ebb-6cc6-2788-9153-98959a2da801",
+    "5341b79f-8a66-2cdd-84d5-6dba6525dd75",
+    "c92fb5b5-f771-2064-8570-dbe16cb33764",
+    "20c993b7-698f-29c5-847d-c8cb8a685f5a",
+    "b1f23308-d255-2761-94da-981d962c6bf8",
+    "10b17940-3938-2467-8a7a-958300ba83d3",
+    "c7895f7c-339c-2d13-819f-3bb0b26c91f6",
+    "1d233fe8-e280-2b1a-8fac-c3646a1cd64a"
+  ],
+  "results": {
+    "boxes/near": {
+      "positive": 411,
+      "negative": 16140,
+      "tp": 411,
+      "fn": 0,
+      "fp": 0,
+      "tn": 16140,
+      "unlisted": 4852,
+      "all_predicted": 5263
+    },
+    "boxes/above": {
+      "positive": 763,
+      "negative": 763,
+      "tp": 41,
+      "fn": 722,
+      "fp": 0,
+      "tn": 763,
+      "unlisted": 1696,
+      "all_predicted": 1737
+    },
+    "boxes/supported_by": {
+      "positive": 583,
+      "negative": 583,
+      "tp": 11,
+      "fn": 572,
+      "fp": 0,
+      "tn": 583,
+      "unlisted": 128,
+      "all_predicted": 139
+    },
+    "measured/near": {
+      "positive": 411,
+      "negative": 16140,
+      "tp": 411,
+      "fn": 0,
+      "fp": 0,
+      "tn": 16140,
+      "unlisted": 4852,
+      "all_predicted": 5263
+    },
+    "measured/above": {
+      "positive": 763,
+      "negative": 763,
+      "tp": 343,
+      "fn": 420,
+      "fp": 0,
+      "tn": 763,
+      "unlisted": 1954,
+      "all_predicted": 2297
+    },
+    "measured/supported_by": {
+      "positive": 583,
+      "negative": 583,
+      "tp": 307,
+      "fn": 276,
+      "fp": 0,
+      "tn": 583,
+      "unlisted": 371,
+      "all_predicted": 678
+    }
+  },
+  "reference_sha256": "70e13fa2291688ac18973f44731172618502830b76955feccc207e0967c70982"
+}
