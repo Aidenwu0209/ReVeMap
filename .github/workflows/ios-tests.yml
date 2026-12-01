@@ -21,4 +21,15 @@ jobs:
         run: >-
           xcodebuild -project ios/Scan.xcodeproj -scheme Scan -configuration Debug
           -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/scan-build"
           CODE_SIGNING_ALLOWED=NO build
+      - name: Launch Scan and Records on an iPad simulator
+        run: bash ios/UITests/simulator-smoke.sh "$RUNNER_TEMP/scan-build/Build/Products/Debug-iphonesimulator/Scan.app" "$RUNNER_TEMP/scan-ui"
+      - name: Save simulator screenshots and visible text
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-ipad-ui-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scan-ui
+          if-no-files-found: warn
+          retention-days: 14
