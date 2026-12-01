@@ -266,6 +266,35 @@ def write_default(
         stats["changed"] = int(np.count_nonzero(overlay["label_id"] != base["semantic_id"][overlay["index"]]))
     elif public_gap_policy != "off":
         raise ValueError("Unknown public gap policy")
+    # Split only after the last public label update. The following PLY, overlay,
+    # panoptic writer and downstream graph then use the same final ownership.
+    bank = supporting_scene_objects or scene_objects
+    if bank is not None:
+        from split_observed_instances import apply_split, split_instances
+
+        if read(bank / "detections.json")["scene"] != read(trajectory)["sequence_id"]:
+            raise ValueError("Instance-separation masks belong to a different recording")
+        patch, display_classes, children, evidence = split_instances(
+            output, display_classes, sensor=sensor, bank=bank, primary=primary or trajectory,
+            secondary=secondary, cut=len(original), native_map=None if primary else native / "A.ply",
+        )
+        rows = patch["index"]
+        patch["previous_display_semantic_id"] = output["display_semantic_id"][rows].copy()
+        output = apply_split(output, patch)
+        if len(rows):
+            overlay = combine_layers(base, overlay, {
+                "index": rows, "label_id": patch["semantic_id"], "instance_id": patch["instance_id"],
+                "object_id": output["native_object_id"][rows],
+            })
+            stats["changed"] = int(np.count_nonzero(overlay["label_id"] != base["semantic_id"][overlay["index"]]))
+        np.savez_compressed(dest / "split.npz", **patch)
+        (dest / "object_splits.json").write_text(json.dumps(children, indent=2), encoding="utf8")
+        stats["instance_separation"] = {
+            "objects": len(children), "vertices": len(rows), "predictions": "object_splits.json",
+            "reversible_patch": "split.npz", "evidence": evidence,
+            "detections_sha256": digest(bank / "detections.json"),
+            "policy_sha256": digest(Path(__file__).with_name("split_observed_instances.py")),
+        }
     outply = dest / "map_labeled.ply"
     PlyData([PlyElement.describe(output, "vertex")]).write(outply)
     link_or_copy(outply, dest / "map_natural_labeled.ply")

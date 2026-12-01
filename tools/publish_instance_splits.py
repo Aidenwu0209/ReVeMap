@@ -54,6 +54,8 @@ def publish_observed(
         or upstream.get("display", {}).get("policy") != "observed"
     ):
         raise ValueError("Expected a completed observed map")
+    if upstream.get("instance_separation") and refined_scene is None and bank is None and sealed_split is None:
+        raise ValueError("This observed product already includes instance separation. Use the existing product directly.")
     outputs = upstream["outputs"]
     baseline, classes = (
         bound_file(scene, k, outputs[k]) for k in ("map_labeled.ply", "classes.json")

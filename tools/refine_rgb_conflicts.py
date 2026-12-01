@@ -476,6 +476,8 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
         }
         if display_policy == "observed":
             record["display"] = display_record
+            if "instance_separation" in display_record:
+                record["instance_separation"] = display_record["instance_separation"]
             record["discovery"] = discovery
             record["display_policies"] = {name: digest(Path(__file__).with_name(name)) for name in
                 ("observed_semantic_surface.py", "multiview_surface_labels.py", "observed_map_product.py",
