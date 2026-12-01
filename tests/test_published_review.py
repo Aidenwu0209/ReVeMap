@@ -19,7 +19,7 @@ def small_map(root):
     cloud["semantic_id"], cloud["instance_id"], cloud["green"] = 1, 10, 255
     cloud["semantic_id"][100], cloud["instance_id"][100] = 63, 14
     PlyData([PlyElement.describe(cloud, "vertex")]).write(str(root / "map_labeled.ply"))
-    (root / "classes.json").write_text(json.dumps({"1": "wall", "63": "茶叶罐"}, ensure_ascii=False), encoding="utf-8")
+    (root / "classes.json").write_text(json.dumps({"0": "unknown", "1": "wall", "63": "茶叶罐"}, ensure_ascii=False), encoding="utf-8")
     hashes = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in ("classes.json", "map_labeled.ply")}
     (root / "result.json").write_text(json.dumps({"status": "completed", "outputs": hashes}), encoding="utf-8")
     return root
@@ -56,3 +56,13 @@ def test_map_change_and_corrupted_class_table_are_rejected(tmp_path):
     (root / "result.json").write_text(json.dumps(receipt), encoding="utf-8")
     assert original != scene.scene_context()
 
+
+
+def test_repeated_queries_use_the_same_validated_graph_until_source_changes(tmp_path):
+    root = small_map(tmp_path / "map")
+    scene = next(iter(Library(root).scenes.values()))
+    graph = scene.scene_graph(None)
+    assert graph["nodes"] and scene.scene_graph(None) is graph
+    (root / "classes.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="receipt"):
+        scene.scene_graph(None)

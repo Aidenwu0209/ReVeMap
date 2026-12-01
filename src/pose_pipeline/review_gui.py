@@ -34,6 +34,8 @@ class PublishedScene:
         self.display_name = (match[3].replace("_", " ").capitalize() + " · " +
                              ":".join([match[2][:2], match[2][2:4], match[2][4:]])) if match else root.name
         self.memories = {}
+        self.graph_key = None
+        self.graph = None
         self.lock = threading.RLock()
         self.state = {"status": "completed", "result": {"final_cloud": str(root / "map_labeled.ply")}}
 
@@ -68,11 +70,28 @@ class PublishedScene:
                 "memory_queries": sorted(self.memories)}
 
     def scene_graph(self, up):
+        from .artifacts import load_artifacts
         from .scene_graph import build_from_artifacts
-        self.scene_context()
-        # Optional observations can change independently of the map and receipt.
-        # Delegate their verification to the graph reader on every query.
-        return build_from_artifacts(self.session, world_up=up)
+        with self.lock:
+            context = self.scene_context()
+            bundle = load_artifacts(self.session, require_provenance=False)
+            paths = bundle["paths"]
+            if paths["map"].resolve() != self.session / "map_labeled.ply" or paths["classes"].resolve() != self.session / "classes.json":
+                raise ValueError("Graph source differs from the displayed map")
+            sources = {**paths, "observed_names": self.session / "grounded_names.json",
+                       "observed_poses": self.session / "observations/primary_trajectory.json"}
+            key = (context, None if up is None else tuple(up), bundle["input_sha256"],
+                   {k: fingerprint(p) if p.is_file() else None for k, p in sources.items()})
+            if key != self.graph_key:
+                graph = build_from_artifacts(self.session, world_up=up)
+                expected = read_json(self.session / "result.json")["outputs"]
+                if (graph["provenance"]["map_sha256"] != expected["map_labeled.ply"] or
+                        graph["provenance"]["classes_sha256"] != expected["classes.json"] or
+                        context != self.scene_context()):
+                    raise ValueError("Map changed during graph construction")
+                self.graph = graph
+                self.graph_key = key
+            return self.graph
 
     def evidence_image(self, *args):
         raise FileNotFoundError("This review package does not serve capture images")
