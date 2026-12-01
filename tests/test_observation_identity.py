@@ -94,3 +94,22 @@ def test_replay_requires_real_unchanged_rgb_and_geometry(tmp_path, monkeypatch):
     seal()
     with pytest.raises(ValueError, match="XYZ/RGB"):
         map_context(q, sensor, new, old)
+
+def test_depth_registration_rejects_nearer_or_partial_surfaces(monkeypatch):
+    import numpy as np
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "tools"))
+    from observation_identity import match_measured_regions
+
+    k = np.array([[350, 0, 160], [0, 350, 120], [0, 0, 1]], dtype=float)
+    full = np.ones((60, 80), dtype=np.uint8)
+    depth = np.full(full.shape, 1600, dtype=np.uint16)
+    past = {"mask": full, "frame": {"id": 1, "intrinsics": k, "depth": depth}}
+    current = {"mask": full.copy(), "frame": {"id": 4, "intrinsics": k, "depth": depth.copy()}}
+    known_pose = {1: None, ("motion", 1): (np.eye(3), np.zeros(3), 20)}
+    assert match_measured_regions(past, current, known_pose)[1]["method"] == "registered_rgbd_masks"
+    current["frame"]["depth"][:] = 550
+    assert match_measured_regions(past, current, known_pose) is None
+    current["frame"]["depth"][:] = 1600
+    current["mask"][:, 44:] = 0
+    assert match_measured_regions(past, current, known_pose) is None

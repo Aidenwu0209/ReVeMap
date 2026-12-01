@@ -212,3 +212,125 @@ def compare_appearance(past, current):
         surround_color_mae=round(float(context), 2),
         contrast_alignment=round(alignment, 3),
     )
+
+
+def attach_metric_depth(frame, depth, intrinsic_matrix):
+    h, w = frame["gray"].shape
+    frame["depth"] = cv2.resize(depth, (w, h), interpolation=cv2.INTER_NEAREST)
+    frame["intrinsics"] = np.asarray(intrinsic_matrix[:3, :3], np.float64)
+
+
+def measured_points(frame, uv):
+    xy = np.rint(uv / 4).astype(int)
+    h, w = frame["depth"].shape
+    xy = np.clip(xy, [0, 0], [w - 1, h - 1])
+    z = frame["depth"][xy[:, 1], xy[:, 0]].astype(float) * 0.001
+    k = frame["intrinsics"]
+    points = np.column_stack(
+        ((uv[:, 0] - k[0, 2]) * z / k[0, 0], (uv[:, 1] - k[1, 2]) * z / k[1, 1], z)
+    )
+    return points, (z > 0.2) & (z < 8)
+
+
+def measured_motion(past, current, pair):
+    if pair is None or len(pair[0]) < 14:
+        return None
+    u, v = pair
+    first, ok1 = measured_points(past, u)
+    second, ok2 = measured_points(current, v)
+    keep = ok1 & ok2
+    if keep.sum() < 14:
+        return None
+    first, second, v = first[keep], second[keep], v[keep]
+    k = current["intrinsics"]
+    good, rv, tv, matches = cv2.solvePnPRansac(
+        first,
+        v,
+        k,
+        None,
+        iterationsCount=100,
+        reprojectionError=3.5,
+        confidence=0.995,
+        flags=cv2.SOLVEPNP_EPNP,
+    )
+    if not good or matches is None or len(matches) < 12:
+        return None
+    rotation = cv2.Rodrigues(rv)[0]
+    ix = matches.ravel()
+    error = np.linalg.norm(first[ix] @ rotation.T + tv.ravel() - second[ix], axis=1)
+    hits = ix[error < 0.04 + 0.02 * second[ix, 2]]
+    # Require distributed scene support as well as measured depth in the new view.
+    if len(hits) < max(12, len(ix) * 0.65) or np.any(
+        np.ptp(v[hits], axis=0) < [75, 55]
+    ):
+        return None
+    return rotation, tv.ravel(), len(hits)
+
+
+def depth_overlap(source, target, rotation, translation):
+    frame, other = source["frame"], target["frame"]
+    inside = cv2.erode(source["mask"], np.ones((3, 3), np.uint8)) > 0
+    y, x = np.nonzero(inside)
+    if len(x) < 20:
+        return 0.0
+    step = max(1, len(x) // 600)
+    cloud, valid = measured_points(frame, np.column_stack((x[::step], y[::step])) * 4.0)
+    if valid.sum() < max(18, 0.45 * len(valid)):
+        return 0.0
+    cloud = cloud[valid] @ rotation.T + translation
+    cloud = cloud[cloud[:, 2] > 0.2]
+    if not len(cloud):
+        return 0.0
+    k = other["intrinsics"]
+    xy = np.rint(
+        (cloud[:, :2] / cloud[:, 2, None] * [k[0, 0], k[1, 1]] + k[:2, 2]) / 4
+    ).astype(int)
+    h, w = target["mask"].shape
+    on_image = ((xy >= 0) & (xy < [w, h])).all(axis=1)
+    xy = xy[on_image]
+    z = cloud[on_image, 2]
+    observed = other["depth"][xy[:, 1], xy[:, 0]] * 0.001
+    consistent = (abs(z - observed) < 0.045 + 0.02 * z) & (
+        target["mask"][xy[:, 1], xy[:, 0]] > 0
+    )
+    return float(consistent.sum() / valid.sum())
+
+
+def match_measured_regions(old, current, cache):
+    if (
+        not old
+        or not current
+        or "depth" not in old["frame"]
+        or "depth" not in current["frame"]
+    ):
+        return None
+    a, b = old["frame"], current["frame"]
+    frame = a["id"]
+    if frame not in cache:
+        cache[frame] = correspondence(a, b)
+    key = ("motion", frame)
+    if key not in cache:
+        cache[key] = measured_motion(a, b, cache[frame])
+    motion = cache[key]
+    if motion is None:
+        return None
+    rot, trans, inliers = motion
+    forward = depth_overlap(old, current, rot, trans)
+    if forward < 0.52:
+        return None
+    reverse = depth_overlap(current, old, rot.T, -trans @ rot)
+    # Clipping can explain a change in visible area. A small one-sided overlap
+    # can also join a multipart detection to just one of its parts.
+    if (
+        min(forward, reverse) < 0.52
+        or max(forward, reverse) < 0.72
+        or abs(forward - reverse) > 0.28
+    ):
+        return None
+    return 0.15 + 0.5 * (1 - min(forward, reverse)), dict(
+        method="registered_rgbd_masks",
+        source_frame=frame,
+        pose_depth_inliers=inliers,
+        forward_overlap=round(forward, 3),
+        reverse_overlap=round(reverse, 3),
+    )

@@ -95,7 +95,7 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
     return m
 
 
-def query_at(memory, *, frame_id=None, timestamp_us=None):
+def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_first=False):
     """Return all same-name tracks observed through the requested camera instant."""
     if memory.get("schema") != SCHEMA:
         raise ValueError("Unsupported object-memory schema")
@@ -105,6 +105,8 @@ def query_at(memory, *, frame_id=None, timestamp_us=None):
     requested = frame_id if frame_id is not None else timestamp_us
     if type(requested) is not int or requested < 0:
         raise ValueError("Time or frame must be a nonnegative integer")
+    if track_id is not None and (type(track_id) is not int or track_id < 1):
+        raise ValueError("Track ID must be a positive integer")
     state = {}
     history = {}
     frame = None
@@ -120,6 +122,8 @@ def query_at(memory, *, frame_id=None, timestamp_us=None):
         frame = event
         for changed in event["updates"]:
             i = changed["track_id"]
+            if track_id is not None and i != track_id:
+                continue
             state[i] = changed
             if changed["visibility"] == "visible_now":
                 history.setdefault(i, []).append(changed["last_seen"])
@@ -138,6 +142,8 @@ def query_at(memory, *, frame_id=None, timestamp_us=None):
                 item["reason"] = "not_reobserved"
         item["history"] = deepcopy(history[i])
         objects.append(item)
+    if recent_first:
+        objects.sort(key=lambda item: (-item["last_seen"]["frame_id"], item["track_id"]))
     return {
         "schema": SCHEMA,
         "scene": memory["scene"],

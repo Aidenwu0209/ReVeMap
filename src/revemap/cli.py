@@ -41,6 +41,8 @@ def main():
     memory.add_argument("--memory", type=Path, required=True)
     memory.add_argument("--scene", required=True)
     memory.add_argument("--map-sha256", required=True, help="Expected published map_labeled.ply digest")
+    memory.add_argument("--track-id", type=int, help="Follow one observation track through this instant")
+    memory.add_argument("--recent-first", action="store_true", help="List tracks by most recent direct observation")
     instant = memory.add_mutually_exclusive_group(required=True)
     instant.add_argument("--frame", type=int)
     instant.add_argument("--timestamp-us", type=int)
@@ -48,7 +50,9 @@ def main():
     def run_memory(args):
         from .temporal_memory import load_memory, query_at
         timeline = load_memory(args.memory, scene=args.scene, observed_map_sha256=args.map_sha256)
-        print(json.dumps(query_at(timeline, frame_id=args.frame, timestamp_us=args.timestamp_us), indent=2))
+        answer = query_at(timeline, frame_id=args.frame, timestamp_us=args.timestamp_us,
+                          track_id=args.track_id, recent_first=args.recent_first)
+        print(json.dumps(answer, indent=2))
 
     memory.set_defaults(handler=run_memory)
     add_commands(commands)

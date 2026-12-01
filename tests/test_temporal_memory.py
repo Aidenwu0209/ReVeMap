@@ -125,3 +125,14 @@ def test_depth_changes_describe_the_historical_ray(monkeypatch):
         "position_conflict",
     ]
     assert track["disputed"]
+
+def test_recent_and_track_queries_only_use_observations_through_the_frame(tmp_path):
+    path, seal = example(tmp_path)
+    memory = load_memory(path, scene="room", observed_map_sha256=seal["observed_map_sha256"])
+    assert query_at(memory, frame_id=1, track_id=2)["objects"] == []
+    assert [r["track_id"] for r in query_at(memory, frame_id=3, recent_first=True)["objects"]] == [2, 1]
+    old = query_at(memory, frame_id=3, track_id=1)["objects"]
+    assert len(old) == 1 and old[0]["visibility"] == "last_seen"
+    assert old[0]["last_seen"]["frame_id"] == 1
+    with pytest.raises(ValueError, match="positive"):
+        query_at(memory, frame_id=3, track_id=0)

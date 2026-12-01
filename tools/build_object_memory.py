@@ -15,6 +15,8 @@ from scipy.optimize import linear_sum_assignment
 from discover_scene_objects import digest, read
 from render_observed_camera import AlignedSensor
 from observation_identity import (
+    attach_metric_depth,
+    match_measured_regions,
     compare_appearance,
     describe_frame,
     describe_region,
@@ -263,6 +265,36 @@ def associate(tracks, dets, pose, epoch, frame, k):
                 association_cost=round(float(cost[i, j]), 4),
                 runner_up_margin=None if margin > 100 else round(margin, 4),
             )
+    remaining = [j for j in range(len(dets)) if j not in matches]
+    if remaining:
+        used = set(matches.values())
+        for j in remaining:
+            for i, tr in enumerate(tracks):
+                for past in reversed(tr.get("portraits", [])):
+                    if frame - past["frame"]["id"] > 100:
+                        continue
+                    proposal = match_measured_regions(past, dets[j]["region"], cache)
+                    if proposal is not None and proposal[0] < cost[i, j]:
+                        cost[i, j], registered[i, j] = proposal
+        for j in remaining:
+            if not len(tracks):
+                continue
+            i = int(np.argmin(cost[:, j]))
+            ev = registered.get((i, j), {})
+            if i in used or ev.get("method") != "registered_rgbd_masks":
+                continue
+            alternatives = np.r_[np.delete(cost[i], j), np.delete(cost[:, j], i)]
+            margin = (
+                float(alternatives.min() - cost[i, j]) if len(alternatives) else 1e6
+            )
+            if margin >= 0.08:
+                matches[j] = i
+                used.add(i)
+                dets[j]["identity_evidence"] = dict(
+                    ev,
+                    association_cost=round(float(cost[i, j]), 4),
+                    runner_up_margin=None if margin > 100 else round(margin, 4),
+                )
     return matches
 
 
@@ -380,6 +412,8 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                 if sampled and samples[f]["detections"]
                 else None
             )
+            if exposure is not None:
+                attach_metric_depth(exposure, depth, k)
             dets = (
                 unpack_detections(
                     directory, samples[f], sensor, depth, k, pose, gray, exposure

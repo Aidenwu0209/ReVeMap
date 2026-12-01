@@ -211,7 +211,9 @@ def review_handler(library, token):
                                 raise ValueError("Original image changed")
                             return self.respond(200, data, "image/png" if data.startswith(b"\x89PNG") else "image/jpeg")
                         at = {k: int(query[k][0]) for k in ("frame_id", "timestamp_us") if k in query}
-                        result = query_at(memory, **at)
+                        if "track_id" in query:
+                            at["track_id"] = int(query["track_id"][0])
+                        result = query_at(memory, **at, recent_first=True)
                         for obj in result["objects"]:
                             obj["rgb_available"] = obj["last_seen"]["frame_id"] in images
                         return self.respond(200, {**result, "context": context})

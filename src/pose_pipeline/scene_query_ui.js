@@ -111,7 +111,7 @@
   };
   const timeline = document.createElement('form');
   timeline.id='memoryForm'; timeline.hidden=true;
-  timeline.innerHTML='<label for="memoryTerm"></label><select id="memoryTerm"></select><label for="memoryFrame"></label><input id="memoryFrame" type="number" min="0" step="1" required><button id="memoryGo" type="submit"></button><div id="memoryOutput" role="status" aria-live="polite"></div>';
+  timeline.innerHTML='<label for="memoryTerm"></label><select id="memoryTerm"></select><label for="memoryFrame"></label><input id="memoryFrame" type="number" min="0" step="1" required><label for="memoryTrack"></label><input id="memoryTrack" type="number" min="1" step="1"><button id="memoryGo" type="submit"></button><div id="memoryOutput" role="status" aria-live="polite"></div>';
   panel.appendChild(timeline);
   let memoryIdentity='', memoryRequest=null;
   function syncMemory() {
@@ -121,21 +121,41 @@
     memoryIdentity=key;memoryRequest?.abort();memoryRequest=null;
     timeline.hidden=!terms.length;
     el('memoryTerm').replaceChildren(...terms.map(t=>new Option(t,t)));
-    el('memoryOutput').replaceChildren();el('memoryFrame').value='';el('memoryGo').disabled=false;
+    el('memoryOutput').replaceChildren();el('memoryFrame').value='';el('memoryTrack').value='';el('memoryGo').disabled=false;
   }
+  el('memoryTerm').onchange=()=>{
+    memoryRequest?.abort();memoryRequest=null;
+    el('memoryTrack').value='';el('memoryOutput').replaceChildren();el('memoryGo').disabled=false;
+  };
   timeline.onsubmit=async event=>{
     event.preventDefault();memoryRequest?.abort();
     const request=new AbortController();memoryRequest=request;
     const context=lastState.scene_context;
     const args=new URLSearchParams({context,query:el('memoryTerm').value,frame_id:el('memoryFrame').value});
+    if(el('memoryTrack').value)args.set('track_id',el('memoryTrack').value);
     el('memoryGo').disabled=true;el('memoryOutput').textContent=T('正在读取…','Loading…');
     try{
       const response=await fetch(source()+'/api/memory?'+args,{signal:request.signal});
       const result=await response.json();if(memoryRequest!==request)return;
       if(!response.ok||result.context!==lastState?.scene_context)throw Error(result.error||T('地图已更新','Map changed'));
       el('memoryOutput').replaceChildren();
-      if(!result.objects.length)el('memoryOutput').textContent=T('截至此帧尚未观察到该物体。','No observation by this frame.');
+      const output=el('memoryOutput');
+      if(!result.objects.length)output.textContent=args.has('track_id')
+        ?T('截至此帧没有该轨迹的观测。','No observation for this track by this frame.')
+        :T('截至此帧尚未观察到该物体。','No observation by this frame.');
+      let older=null;
+      const newest=result.objects[0]?.last_seen.frame_id;
       for(const item of result.objects){
+        let section=output;
+        if(item.last_seen.frame_id<newest){
+          if(!older){
+            older=document.createElement('details');
+            const heading=document.createElement('summary');
+            heading.textContent=T('更早出现的轨迹','Tracks last seen earlier');
+            older.appendChild(heading);output.appendChild(older);
+          }
+          section=older;
+        }
         const p=document.createElement('p'), box=item.last_seen.bbox_xyxy;
         const visibility=item.visibility==='visible_now'?T('当前帧观测','Observed in this frame'):T('历史观测','Last seen');
         p.textContent=T('观测轨迹 #','Observation track #')+item.track_id+' · '+visibility+' · '+T('帧 ','frame ')+item.last_seen.frame_id+' · '+T('图像框 ','RGB box ')+box.join(', ');
@@ -157,7 +177,7 @@
           if(Number.isFinite(now)&&Number.isFinite(seen))p.append(' · '+((now-seen)/1e6).toFixed(2)+T(' 秒前',' s earlier'));
           if(reasons[item.reason])p.append(document.createElement('br'),reasons[item.reason]);
         }
-        el('memoryOutput').appendChild(p);
+        section.appendChild(p);
         if(item.rgb_available){
           const image=new Image();image.alt=T('原始观测画面','Original RGB observation');
           const imageArgs=new URLSearchParams({context,query:result.query,frame_id:item.last_seen.frame_id});
@@ -170,7 +190,7 @@
           };
           const details=document.createElement('details'),summary=document.createElement('summary');
           summary.textContent=T('查看原始观察','View original observation')+' · '+T('帧 ','frame ')+item.last_seen.frame_id;
-          details.append(summary,canvas);el('memoryOutput').appendChild(details);
+          details.append(summary,canvas);section.appendChild(details);
           const url=source()+'/api/memory-image?'+imageArgs;
           details.ontoggle=()=>{if(details.open&&!image.hasAttribute('src'))image.src=url;};
           details.open=result.objects.length===1;
@@ -188,6 +208,7 @@
     ]) panel.querySelector(selector).textContent=T(zh,en);
     timeline.querySelector('label[for=memoryTerm]').textContent=T('查看历史观测','Observation history');
     timeline.querySelector('label[for=memoryFrame]').textContent=T('回看到第几帧','As of frame');
+    timeline.querySelector('label[for=memoryTrack]').textContent=T('指定轨迹编号（可选）','Track ID (optional)');
     el('memoryGo').textContent=T('查看记忆','Recall object');
     el('sceneQuestion').placeholder=T('桌子附近有哪些椅子','Chairs near a table');
     el('queryClose').setAttribute('aria-label', T('关闭查询','Close query'));
