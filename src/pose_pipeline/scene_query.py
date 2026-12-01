@@ -7,7 +7,7 @@ import re
 
 from .scene_graph import _label, _validate_graph, query_graph
 
-RELATIONS = {"near", "above", "below", "inside", "contains", "supported_by", "nearest"}
+RELATIONS = {"near", "above", "below", "inside", "contains", "supported_by", "nearest", "higher_than", "lower_than"}
 SCHEMA = "revemap.scene_query.v1"
 PLURALS = {"chairs": "chair", "tables": "table", "monitors": "monitor", "books": "book",
            "bottles": "bottle", "cups": "cup", "cabinets": "cabinet", "lamps": "lamp",
@@ -65,6 +65,14 @@ def parse_question(question):
         target = None
         for index, part in enumerate(parts):
             part = part.strip()
+            elevation = re.fullmatch(r"比(.+?)(更高|更低|高|低)的(.*)", part)
+            if elevation:
+                ref, direction, tail = elevation.groups()
+                conditions.append({"relation": "higher_than" if direction.endswith("高") else "lower_than",
+                                   "reference": reference_text(ref)})
+                if tail:
+                    target = label_text(tail)
+                continue
             match = re.fullmatch(r"(.+?)(包围盒里面|包围盒包含|包围盒内|附近|旁边|上方|下方|最近|上面|上(?=的|有|放|摆|是|$)|支撑(?=的))(.*)", part)
             if match:
                 ref, relation, tail = match.groups()
@@ -89,7 +97,7 @@ def parse_question(question):
         parts = re.split(r"\s+and\s+", text)
         target = None
         for index, part in enumerate(parts):
-            match = re.fullmatch(r"(.*?)\b(near|above|below|inside|nearest to|supported by|resting on|on top of|on)\s+(.+)", part)
+            match = re.fullmatch(r"(.*?)\b(near|above|below|inside|higher than|lower than|nearest to|supported by|resting on|on top of|on)\s+(.+)", part)
             if match:
                 prefix, relation, ref = match.groups()
                 if prefix.strip():
@@ -98,6 +106,8 @@ def parse_question(question):
                     target = label_text(prefix)
                 if relation in EN_SUPPORT:
                     relation = "supported_by"
+                elif relation in ("higher than", "lower than"):
+                    relation = relation.replace(" ", "_")
                 elif relation == "nearest to":
                     relation = "nearest"
                 conditions.append({"relation": relation, "reference": reference_text(ref)})

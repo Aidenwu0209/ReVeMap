@@ -21,7 +21,7 @@
 <aside class="side"><div class="preview"><div class="preview-title">彩色画面 <span>RGB</span></div><div class="imagebox"><img id="color" alt="彩色相机画面"></div></div><div class="preview"><div class="preview-title">深度画面 <span>0 — 4.5 m</span></div><div class="imagebox"><img id="depth" alt="深度相机画面"></div></div></aside></div>
 <section class="object-query" id="objectQuery" style="display:none"><strong>对象查询</strong><div class="sub">按类别或名称定位对象，并查看支持观察。结果以黄色高亮。</div>
 <div class="query-controls"><label for="queryLabel">类别或名称<input type="text" id="queryLabel" placeholder="如 chair / 椅子，留空列出全部" maxlength="80"></label>
-<label for="queryKind">查询方式<select id="queryKind"><option value="list">查找对象</option><option value="nearest">离参考对象最近</option><option value="near">参考对象附近</option><option value="above">参考对象上方</option><option value="supported_by">由参考对象支撑</option></select></label>
+<label for="queryKind">查询方式<select id="queryKind"><option value="list">查找对象</option><option value="nearest">离参考对象最近</option><option value="near">参考对象附近</option><option value="above">参考对象上方</option><option value="higher_than">高于附近参考对象</option><option value="lower_than">低于附近参考对象</option><option value="supported_by">由参考对象支撑</option></select></label>
 <label for="queryReference">参考实例 ID<input type="number" id="queryReference" min="1" step="1" placeholder="如 1" disabled></label>
 <label for="queryUp">已知的世界向上方向<select id="queryUp"><option value="">尚未确定</option><option value="0,0,1">+Z</option><option value="0,0,-1">−Z</option><option value="0,1,0">+Y</option><option value="0,-1,0">−Y</option><option value="1,0,0">+X</option><option value="-1,0,0">−X</option></select></label>
 <button id="queryRun">查询并高亮</button><button id="clearHighlight">恢复地图颜色</button></div>

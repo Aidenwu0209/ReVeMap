@@ -144,7 +144,9 @@ def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None
             samples[int(oid)] = points[sample]
         if basis is not None:
             aligned = points @ basis
-            projected[int(oid)] = (aligned.min(axis=0), aligned.max(axis=0), aligned.mean(axis=0))
+            bounds = aligned.min(axis=0), aligned.max(axis=0), aligned.mean(axis=0)
+            projected[int(oid)] = bounds
+            node["gravity_aligned_bounds_m"] = [part.tolist() for part in bounds]
     edges = relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_overlap,
                            max_relation_candidates, relation_policy, basis)
     return {
@@ -214,6 +216,13 @@ def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_o
                 denominator = min(np.prod(hi_u[:2] - lo_u[:2]), np.prod(hi_l[:2] - lo_l[:2]))
                 share = float(np.prod(overlap) / denominator) if denominator > 0 else 0.
                 gap = float(lo_u[2] - hi_l[2])
+                if relation_policy == "measured" and 0 < share < footprint_overlap:
+                    direction = _separated_elevation(projected[upper["instance_id"]],
+                                                     projected[lower["instance_id"]], near_m, support_gap_m)
+                    if direction:
+                        edges.append({"source": upper["instance_id"], "target": lower["instance_id"],
+                                      "relation": "above", "symmetric": False,
+                                      "footprint_overlap": share, **direction})
                 bearing = "box_top"
                 contact_gap = support_gap_m
                 if relation_policy == "measured" and _label(lower["label"]) in ("floor", "carpet", "rug", "mat"):
@@ -239,6 +248,35 @@ def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_o
                     if abs(gap) <= contact_gap:
                         edges.append({**edge, "relation": "supported_by"})
     return edges
+
+
+def _separated_elevation(upper, lower, near_m, clearance_m):
+    """Check vertical ordering of neighboring objects without claiming support."""
+    lo_u, hi_u, center_u = upper
+    lo_l, hi_l, center_l = lower
+    rise = float(center_u[2] - center_l[2])
+    horizontal = float(np.linalg.norm(center_u[:2] - center_l[:2]))
+    planar_gap = float(np.linalg.norm(np.maximum(0., np.maximum(lo_u[:2] - hi_l[:2], lo_l[:2] - hi_u[:2]))))
+    gap = float(lo_u[2] - hi_l[2])
+    if gap <= clearance_m or rise <= horizontal or planar_gap > near_m:
+        return None
+    return {"bearing_estimate": "separated_vertical_extents", "vertical_gap_m": gap,
+            "horizontal_center_distance_m": horizontal, "center_rise_m": rise,
+            "horizontal_footprint_gap_m": planar_gap}
+
+
+def _query_bounds(node, basis):
+    if "gravity_aligned_bounds_m" in node:
+        bounds = np.asarray(node["gravity_aligned_bounds_m"], dtype=float)
+        if bounds.shape != (3, 3) or not np.isfinite(bounds).all() or np.any(bounds[0] > bounds[1]):
+            raise ValueError("Invalid measured gravity-aligned bounds")
+        return bounds
+    # Older graphs carry world-aligned bounds. Their projected extents
+    # conservatively enclose the original object in the gravity frame.
+    lo, hi = np.asarray(node["aabb_min_m"]), np.asarray(node["aabb_max_m"])
+    center = ((lo + hi) / 2) @ basis
+    radius = ((hi - lo) / 2) @ np.abs(basis)
+    return center - radius, center + radius, np.asarray(node["centroid_m"]) @ basis
 
 
 def _local_bearing(upper, lower, lower_id, trees, tolerance):
@@ -411,7 +449,7 @@ def query_graph(graph, *, label=None, nearest_to=None, relation=None, reference_
         raise ValueError("nearest and relation queries are mutually exclusive")
     if reference_id is not None and relation is None:
         raise ValueError("reference_id is only valid with a relation query")
-    if relation not in (None, "near", "above", "below", "supported_by", "contains", "inside"):
+    if relation not in (None, "near", "above", "below", "supported_by", "contains", "inside", "higher_than", "lower_than"):
         raise ValueError("unsupported relation")
     selected = [n for n in nodes.values() if label is None or _label(label) in
                 {_label(n["label"]), _label(n["name"]) if n["name"] else None}]
@@ -421,17 +459,31 @@ def query_graph(graph, *, label=None, nearest_to=None, relation=None, reference_
         raise ValueError("reference instance does not exist")
     if relation is not None and reference is None:
         raise ValueError("relation queries require reference_id")
-    if relation in ("above", "below", "supported_by") and graph["world_up"] is None:
+    if relation in ("above", "below", "supported_by", "higher_than", "lower_than") and graph["world_up"] is None:
         selected, reason = [], "world_up_required"
     elif relation:
         matched = set()
-        stored_relation = {"below": "above", "inside": "contains"}.get(relation, relation)
-        reverse = relation in ("below", "inside")
+        if relation in ("higher_than", "lower_than"):
+            basis = _basis(graph["world_up"])
+            ref_bounds = _query_bounds(nodes[reference], basis)
+            for obj in selected:
+                oid = obj["instance_id"]
+                if oid == reference:
+                    continue
+                other = _query_bounds(obj, basis)
+                args = (other, ref_bounds) if relation == "higher_than" else (ref_bounds, other)
+                detail = _separated_elevation(*args, graph.get("parameters", {}).get("near_m", .5),
+                                              graph.get("parameters", {}).get("support_gap_m", .05))
+                if detail:
+                    matched.add(oid)
+                    evidence.append({"source": oid, "target": reference, "relation": relation, **detail})
+        stored_relation = {"below": "above", "inside": "contains", "higher_than": "above", "lower_than": "above"}.get(relation, relation)
+        reverse = relation in ("below", "inside", "lower_than")
         for edge in graph["edges"]:
             if edge["relation"] != stored_relation:
                 continue
             source, target = (edge["target"], edge["source"]) if reverse else (edge["source"], edge["target"])
-            if target == reference:
+            if target == reference and source not in matched:
                 matched.add(source)
                 evidence.append(edge)
             elif edge.get("symmetric") and source == reference:
@@ -487,7 +539,7 @@ def add_commands(commands):
     query.add_argument("--label")
     group = query.add_mutually_exclusive_group()
     group.add_argument("--nearest-to", type=int)
-    group.add_argument("--relation", choices=("near", "above", "below", "supported_by", "contains", "inside"))
+    group.add_argument("--relation", choices=("near", "above", "below", "supported_by", "contains", "inside", "higher_than", "lower_than"))
     group.add_argument("--question")
     group.add_argument("--query-json", type=Path)
     query.add_argument("--reference-id", type=int)

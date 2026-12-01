@@ -32,7 +32,8 @@ def floor_up(xyz, semantic, classes, poses):
     share = float(best.mean())
     audit = {"source": "measured_floor_and_estimated_cameras", "floor_inlier_share": share}
     if share < .20:
-        return None, audit
+        from .patch_gravity import consensus_up
+        return consensus_up(xyz, semantic, classes, cameras, audit)
     inliers = points[best]
     center = inliers.mean(axis=0)
     _, values, axes = np.linalg.svd(inliers - center, full_matrices=False)
