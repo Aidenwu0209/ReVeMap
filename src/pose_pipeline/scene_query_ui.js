@@ -139,6 +139,22 @@
         const p=document.createElement('p'), box=item.last_seen.bbox_xyxy;
         const visibility=item.visibility==='visible_now'?T('当前帧观测','Observed in this frame'):T('历史观测','Last seen');
         p.textContent='#'+item.track_id+' · '+visibility+' · '+T('帧 ','frame ')+item.last_seen.frame_id+' · '+T('图像框 ','RGB box ')+box.join(', ');
+        if(item.visibility==='last_seen'){
+          const reasons={
+            outside_view:T('旧位置投影在画面外','Previous position projects outside the view'),
+            possible_occlusion:T('旧位置前方测得更近的表面，可能遮挡','A nearer surface may obscure the earlier position'),
+            position_conflict:T('实测深度与旧位置持续冲突','Repeated depth conflict at the earlier position'),
+            possible_depth_conflict:T('深度与旧位置有差异','Depth differs at the earlier position'),
+            detector_not_sampled:T('此帧未运行该检测','Detection was not sampled on this frame'),
+            not_reobserved:T('此帧未再次检出','No new detection on this frame'),
+            depth_unavailable:T('缺少深度证据','Depth unavailable'),
+            partially_in_view:T('旧位置部分在画面内','Previous position is partly in view'),
+            position_unavailable:T('仅有历史图像位置','Historical image position only')
+          };
+          const seen=item.last_seen.timestamp_us, now=result.latest_processed?.timestamp_us;
+          if(Number.isFinite(now)&&Number.isFinite(seen))p.append(' · '+((now-seen)/1e6).toFixed(2)+T(' 秒前',' s earlier'));
+          if(reasons[item.reason])p.append(document.createElement('br'),reasons[item.reason]);
+        }
         el('memoryOutput').appendChild(p);
         if(item.rgb_available){
           const image=new Image();image.alt=T('原始观测画面','Original RGB observation');
