@@ -352,7 +352,7 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
         display_policy="observed", semantic_masks=None, primary_trajectory=None, secondary_trajectory=None,
         grounded_names=None, name_source_masks=None, scene_objects=None, supporting_scene_objects=None,
         discovery_runtime=None, discovery_capture_root=None, interior_policy="off", public_gap_policy="fill-unnamed",
-        public_instance_policy="off"):
+        public_instance_policy="off", complete_boundaries=False):
     if interior_policy not in ("off", "observed", "empty-only"):
         raise ValueError("Unknown object interior policy")
     if display_policy not in ("observed", "closed"):
@@ -445,7 +445,7 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
                                            names, sensor, *observations, grounded_names, name_source_masks, scene_objects,
                                            supporting_scene_objects=supporting_scene_objects, interior_policy=interior_policy,
                                            public_gap_policy=public_gap_policy,
-                                           public_instance_policy=public_instance_policy)
+                                           public_instance_policy=public_instance_policy, complete_boundaries=complete_boundaries)
         else:
             cloud.write(dest / "map_labeled.ply")
             np.savez_compressed(dest / "panoptic.npz", semantic=semantic, instance=instance)
@@ -560,10 +560,11 @@ if __name__ == "__main__":
                         help="Assign existing measured object or structural names only to explicitly unnamed public vertices.")
     parser.add_argument("--public-instance-policy", choices=("off", "unassigned-mask-owners", "connected-mask-owners"), default="off",
                         help="Fill missing IDs from the same measured object across separated views. The connected mode requires one contiguous target surface.")
+    parser.add_argument("--complete-boundaries", action="store_true", help="Extend accepted child objects using multi-view RGB-D ownership evidence.")
     args = parser.parse_args()
     run(args.native, args.refined, args.sensor, args.output,
         None if args.protect_doors=="none" else args.protect_doors, args.natural_semantics,
         args.display_policy, args.semantic_masks, args.primary_trajectory, args.secondary_trajectory,
         args.grounded_names, args.name_source_masks, args.scene_objects, args.supporting_scene_objects,
         args.discovery_runtime, args.discovery_capture_root, args.interior_policy, args.public_gap_policy,
-        args.public_instance_policy)
+        args.public_instance_policy, args.complete_boundaries)

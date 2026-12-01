@@ -34,6 +34,25 @@ def bound_file(directory, relative, expected):
     return path
 
 
+def restore_pre_split_surface(scene, upstream, source, classes, directory):
+    """Reverse the previous published split before expanding its measured objects."""
+    outputs = upstream["outputs"]
+    old_patch = bound_file(scene, "split.npz", outputs["split.npz"])
+    ply = PlyData.read(source, mmap=False)
+    with np.load(old_patch, allow_pickle=False) as previous:
+        ply["vertex"].data = apply_split(ply["vertex"].data, previous, reverse=True)
+    directory.mkdir()
+    restored = directory / "map_labeled.ply"
+    ply.write(restored)
+    if "instance_split_receipt.json" not in outputs:
+        return restored, classes
+    old_info = read(bound_file(scene, "instance_split_receipt.json", outputs["instance_split_receipt.json"]))
+    before = {k: v for k, v in read(classes).items() if k not in old_info.get("added_classes", {})}
+    prior_classes = directory / "classes.json"
+    prior_classes.write_bytes(json.dumps(before, indent=2, ensure_ascii=False).encode("utf8"))
+    return restored, prior_classes
+
+
 def publish_observed(
     scene,
     sensor,
@@ -44,6 +63,7 @@ def publish_observed(
     native_map=None,
     sealed_split=None,
     graph_regions=False,
+    complete_boundaries=False,
 ):
     scene, sensor, output = map(Path, (scene, sensor, output))
     if output.exists():
@@ -54,7 +74,7 @@ def publish_observed(
         or upstream.get("display", {}).get("policy") != "observed"
     ):
         raise ValueError("Expected a completed observed map")
-    if upstream.get("instance_separation") and refined_scene is None and bank is None and sealed_split is None:
+    if upstream.get("instance_separation") and not complete_boundaries and refined_scene is None and bank is None and sealed_split is None:
         raise ValueError("This observed product already includes instance separation. Use the existing product directly.")
     outputs = upstream["outputs"]
     baseline, classes = (
@@ -110,6 +130,8 @@ def publish_observed(
     ) as temporary:
         stage = Path(temporary) / "product"
         stage.mkdir()
+        if complete_boundaries and upstream.get("instance_separation") and refined_scene is None:
+            source, classes = restore_pre_split_surface(scene, upstream, source, classes, Path(temporary) / "registered")
         if sealed_split is None:
             sealed_split = Path(temporary) / "prediction"
             execute(
@@ -122,8 +144,11 @@ def publish_observed(
                 cut,
                 sealed_split,
                 native_map=native_map,
+                complete_boundaries=complete_boundaries,
             )
         split_info = read(sealed_split / "receipt.json")
+        if complete_boundaries and split_info["new_instances"] and not split_info["evidence"].get("boundary_policy_sha256"):
+            raise ValueError("Supplied split was computed without boundary completion")
         expected_inputs = {
             "map": source,
             "classes": classes,
@@ -303,6 +328,7 @@ def main(argv=None):
         action="store_true",
         help="Reproject real depth-supported regions onto the final map",
     )
+    p.add_argument("--complete-boundaries", action="store_true", help="Extend accepted child objects using multi-view RGB-D ownership evidence.")
     a = p.parse_args(argv)
     print(json.dumps(publish_observed(**vars(a)), indent=2))
 

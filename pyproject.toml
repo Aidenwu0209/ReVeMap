@@ -51,6 +51,7 @@ pythonpath = ["src"]
     "tools/publish_instance_splits.py",
     "tools/graph_observation_region*.py",
     "tools/split_observed_instances.py",
+    "tools/complete_child_boundaries.py",
     "tools/lift_scene_objects.py",
     "tools/multiview_surface_labels.py",
     "tools/natural_semantics.py",

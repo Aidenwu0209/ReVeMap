@@ -267,7 +267,7 @@ def join_cowitnessed_fragments(
 
 
 def split_instances(
-    vertices, classes, *, sensor, bank, primary, secondary, cut, native_map=None
+    vertices, classes, *, sensor, bank, primary, secondary, cut, native_map=None, complete_boundaries=False
 ):
     ledger = read(bank / "detections.json")
     captions = read(bank / "captions.json")
@@ -483,6 +483,16 @@ def split_instances(
                 bank,
                 ledger,
             )
+    if complete_boundaries and objects:
+        from complete_child_boundaries import extend_child_boundaries
+        camera_branches = [(start, cut if start == 0 else len(ids), poses) for start, _, poses in branches]
+        with closing(AlignedSensor(sensor)) as camera:
+            patch = extend_child_boundaries(
+                vertices, classes, patch, objects, xyz, observation_xyz, camera_branches,
+                camera, bank, ledger, matching_masks,
+            )
+        evidence["boundary_vertices"] = sum(obj.get("boundary_vertices", 0) for obj in objects)
+        evidence["boundary_policy_sha256"] = digest(Path(__file__).with_name("complete_child_boundaries.py"))
     return patch, classes, objects, dict(evidence)
 
 
@@ -543,6 +553,7 @@ def execute(
     *,
     materialize=False,
     native_map=None,
+    complete_boundaries=False,
 ):
     output = Path(output)
     if output.exists():
@@ -560,6 +571,7 @@ def execute(
         secondary=secondary,
         cut=cut,
         native_map=native_map,
+        complete_boundaries=complete_boundaries,
     )
     if "display_semantic_id" in vertices.dtype.names:
         patch["previous_display_semantic_id"] = vertices["display_semantic_id"][
@@ -674,6 +686,7 @@ if __name__ == "__main__":
         help="Original primary map in row correspondence when using its native camera trajectory",
     )
     p.add_argument("--materialize", action="store_true")
+    p.add_argument("--complete-boundaries", action="store_true", help="Extend accepted child objects using multi-view RGB-D ownership evidence.")
     a = p.parse_args()
     execute(
         a.map,
@@ -686,4 +699,5 @@ if __name__ == "__main__":
         a.output,
         materialize=a.materialize,
         native_map=a.native_map,
+        complete_boundaries=a.complete_boundaries,
     )

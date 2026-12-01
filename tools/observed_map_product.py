@@ -105,6 +105,7 @@ def write_default(
     interior_policy="off",
     public_gap_policy="fill-unnamed",
     public_instance_policy="off",
+    complete_boundaries=False,
 ):
     overlay, display_classes, stats = repair(
         original,
@@ -292,6 +293,7 @@ def write_default(
         patch, display_classes, children, evidence = split_instances(
             output, display_classes, sensor=sensor, bank=bank, primary=primary or trajectory,
             secondary=secondary, cut=len(original), native_map=None if primary else native / "A.ply",
+            complete_boundaries=complete_boundaries,
         )
         rows = patch["index"]
         patch["previous_display_semantic_id"] = output["display_semantic_id"][rows].copy()
