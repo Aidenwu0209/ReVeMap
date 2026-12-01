@@ -352,7 +352,7 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
         display_policy="observed", semantic_masks=None, primary_trajectory=None, secondary_trajectory=None,
         grounded_names=None, name_source_masks=None, scene_objects=None, supporting_scene_objects=None,
         discovery_runtime=None, discovery_capture_root=None, interior_policy="off", public_gap_policy="fill-unnamed",
-        public_instance_policy="off", complete_boundaries=False):
+        public_instance_policy="off", complete_boundaries=False, observed_gap_terms=False):
     if interior_policy not in ("off", "observed", "empty-only"):
         raise ValueError("Unknown object interior policy")
     if display_policy not in ("observed", "closed"):
@@ -445,7 +445,8 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
                                            names, sensor, *observations, grounded_names, name_source_masks, scene_objects,
                                            supporting_scene_objects=supporting_scene_objects, interior_policy=interior_policy,
                                            public_gap_policy=public_gap_policy,
-                                           public_instance_policy=public_instance_policy, complete_boundaries=complete_boundaries)
+                                           public_instance_policy=public_instance_policy, complete_boundaries=complete_boundaries,
+                                           observed_gap_terms=observed_gap_terms)
         else:
             cloud.write(dest / "map_labeled.ply")
             np.savez_compressed(dest / "panoptic.npz", semantic=semantic, instance=instance)
@@ -486,6 +487,10 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
                  "bind_grounded_names.py", "graph_observation_regions.py")}
             if public_gap_policy == "fill-unnamed":
                 record["display_policies"]["complete_public_gaps.py"] = digest(Path(__file__).with_name("complete_public_gaps.py"))
+            if observed_gap_terms:
+                for name in ("observed_fill_terms.py", "complete_public_gaps.py", "lift_scene_objects.py",
+                             "render_observed_camera.py", "retain_witnessed_doors.py", "observed_semantic_surface.py"):
+                    record["display_policies"][name] = digest(Path(__file__).with_name(name))
             if public_instance_policy in ("connected-mask-owners", "unassigned-mask-owners"):
                 for name in ("link_registered_instances.py", "complete_public_gaps.py", "lift_scene_objects.py",
                              "render_observed_camera.py", "retain_witnessed_doors.py", "observed_semantic_surface.py"):
@@ -561,10 +566,12 @@ if __name__ == "__main__":
     parser.add_argument("--public-instance-policy", choices=("off", "unassigned-mask-owners", "connected-mask-owners"), default="off",
                         help="Fill missing IDs from the same measured object across separated views. The connected mode requires one contiguous target surface.")
     parser.add_argument("--complete-boundaries", action="store_true", help="Extend accepted child objects using multi-view RGB-D ownership evidence.")
+    parser.add_argument("--observed-gap-terms", action="store_true",
+                        help="Name previously unnamed measured surfaces from repeated, registered free-text masks.")
     args = parser.parse_args()
     run(args.native, args.refined, args.sensor, args.output,
         None if args.protect_doors=="none" else args.protect_doors, args.natural_semantics,
         args.display_policy, args.semantic_masks, args.primary_trajectory, args.secondary_trajectory,
         args.grounded_names, args.name_source_masks, args.scene_objects, args.supporting_scene_objects,
         args.discovery_runtime, args.discovery_capture_root, args.interior_policy, args.public_gap_policy,
-        args.public_instance_policy, args.complete_boundaries)
+        args.public_instance_policy, args.complete_boundaries, args.observed_gap_terms)

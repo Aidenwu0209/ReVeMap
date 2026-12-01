@@ -106,6 +106,7 @@ def write_default(
     public_gap_policy="fill-unnamed",
     public_instance_policy="off",
     complete_boundaries=False,
+    observed_gap_terms=False,
 ):
     overlay, display_classes, stats = repair(
         original,
@@ -255,6 +256,11 @@ def write_default(
         np.savez_compressed(dest / "grounded_name_regions.npz", **regions)
         output["grounded_name_id"] = best
     (dest / "grounded_names.json").write_text(json.dumps(grounded, indent=2))
+    if observed_gap_terms:
+        from complete_public_gaps import EMPTY_NAMES
+
+        empty = [int(k) for k, word in display_classes.items() if word.strip().lower() in EMPTY_NAMES]
+        original_gaps = np.flatnonzero(np.isin(output["semantic_id"], empty))
     if public_gap_policy == "fill-unnamed":
         from complete_public_gaps import fill_public_gaps
 
@@ -312,6 +318,22 @@ def write_default(
             "detections_sha256": digest(bank / "detections.json"),
             "policy_sha256": digest(Path(__file__).with_name("split_observed_instances.py")),
         }
+    if observed_gap_terms:
+        from observed_fill_terms import complete_observed_gaps
+
+        if bank is not None:
+            original_gaps = np.setdiff1d(original_gaps, patch["index"], assume_unique=True)
+        observed, display_classes, notes = complete_observed_gaps(
+            output, original, display_classes, original_gaps, bank=bank, sensor=sensor,
+            trajectory=trajectory, primary=primary, secondary=secondary,
+        )
+        for column, key in (("semantic_id", "label_id"), ("display_semantic_id", "label_id"),
+                            ("instance_id", "instance_id"), ("native_object_id", "object_id")):
+            output[column][observed["index"]] = observed[key]
+        if len(observed["index"]):
+            overlay = combine_layers(base, overlay, observed)
+        stats["observed_gap_terms"] = notes
+        stats["changed"] = int(np.count_nonzero(overlay["label_id"] != base["semantic_id"][overlay["index"]]))
     outply = dest / "map_labeled.ply"
     PlyData([PlyElement.describe(output, "vertex")]).write(outply)
     link_or_copy(outply, dest / "map_natural_labeled.ply")
