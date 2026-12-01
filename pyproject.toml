@@ -45,3 +45,16 @@ pose_pipeline = ["live_gui.html", "device_gui.html", "scene_query_ui.js", "surfa
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.setuptools.data-files]
+"share/revemap/observed" = [
+    "tools/publish_instance_splits.py",
+    "tools/graph_observation_region*.py",
+    "tools/split_observed_instances.py",
+    "tools/lift_scene_objects.py",
+    "tools/multiview_surface_labels.py",
+    "tools/natural_semantics.py",
+    "tools/observed_color_guard.py",
+    "tools/render_observed_camera.py",
+    "tools/retain_witnessed_doors.py",
+]

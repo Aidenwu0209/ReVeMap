@@ -10,6 +10,9 @@ from . import __version__
 
 
 def main():
+    if sys.argv[1:2] == ["split-observed-instances"]:
+        from .split_cli import run
+        raise SystemExit(run(sys.argv[2:]))
     if sys.argv[1:2] == ["export-scannet-evaluation"]:
         from pose_pipeline.evaluation_export import main as export_main
         return export_main(sys.argv[2:])
@@ -57,6 +60,7 @@ def main():
     add_visibility_command(commands)
     commands.add_parser("evaluate-semantic", help="evaluate a completed artifact; use evaluate-semantic --help")
     commands.add_parser("export-scannet-evaluation", help="export inputs for external CD/PQ scripts; use export-scannet-evaluation --help")
+    commands.add_parser("split-observed-instances", help="separate and publish repeatedly observed objects on CPU")
     commands.add_parser("review", help="browse published open-vocabulary maps on CPU")
     commands.add_parser("gui", help="capture/replay GUI; use revemap gui --help for options")
     commands.add_parser("clean-pointcloud", help="explicit radius cleanup; use clean-pointcloud --help")
