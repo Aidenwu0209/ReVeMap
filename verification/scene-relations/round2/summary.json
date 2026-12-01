@@ -1,0 +1,271 @@
+{
+  "groups": {
+    "development": {
+      "baseline": {
+        "unresolved_negative": 8,
+        "FN": 11,
+        "TP": 2,
+        "TN": 4
+      },
+      "split": {
+        "unresolved_negative": 8,
+        "FN": 11,
+        "TP": 2,
+        "TN": 4
+      },
+      "relations": {
+        "unresolved_negative": 6,
+        "FN": 10,
+        "TN": 6,
+        "TP": 3
+      },
+      "joint": {
+        "unresolved_negative": 6,
+        "FN": 10,
+        "TN": 6,
+        "TP": 3
+      }
+    },
+    "confirmation": {
+      "baseline": {
+        "unresolved_negative": 23,
+        "FN": 16,
+        "TP": 1
+      },
+      "split": {
+        "unresolved_negative": 23,
+        "FN": 15,
+        "TP": 2
+      },
+      "relations": {
+        "unresolved_negative": 19,
+        "TN": 4,
+        "FN": 13,
+        "TP": 4
+      },
+      "joint": {
+        "unresolved_negative": 17,
+        "TN": 6,
+        "TP": 7,
+        "FN": 10
+      }
+    },
+    "supplement": {
+      "baseline": {
+        "unresolved_negative": 8,
+        "FN": 7
+      },
+      "split": {
+        "unresolved_negative": 8,
+        "FN": 7
+      },
+      "relations": {
+        "unresolved_negative": 8,
+        "FN": 7
+      },
+      "joint": {
+        "unresolved_negative": 8,
+        "FN": 7
+      }
+    }
+  },
+  "scenes": [
+    {
+      "frame": "171833_551",
+      "split": "development",
+      "counts": {
+        "baseline": {
+          "unresolved_negative": 6,
+          "FN": 7
+        },
+        "split": {
+          "unresolved_negative": 6,
+          "FN": 7
+        },
+        "relations": {
+          "unresolved_negative": 4,
+          "FN": 6,
+          "TN": 2,
+          "TP": 1
+        },
+        "joint": {
+          "unresolved_negative": 4,
+          "FN": 6,
+          "TN": 2,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "frame": "174549_0",
+      "split": "development",
+      "counts": {
+        "baseline": {
+          "TP": 2,
+          "TN": 4,
+          "FN": 4,
+          "unresolved_negative": 2
+        },
+        "split": {
+          "TP": 2,
+          "TN": 4,
+          "FN": 4,
+          "unresolved_negative": 2
+        },
+        "relations": {
+          "TP": 2,
+          "TN": 4,
+          "FN": 4,
+          "unresolved_negative": 2
+        },
+        "joint": {
+          "TP": 2,
+          "TN": 4,
+          "FN": 4,
+          "unresolved_negative": 2
+        }
+      }
+    },
+    {
+      "frame": "175416_303",
+      "split": "confirmation",
+      "counts": {
+        "baseline": {
+          "unresolved_negative": 5,
+          "FN": 3,
+          "TP": 1
+        },
+        "split": {
+          "unresolved_negative": 5,
+          "FN": 2,
+          "TP": 2
+        },
+        "relations": {
+          "unresolved_negative": 3,
+          "TN": 2,
+          "FN": 3,
+          "TP": 1
+        },
+        "joint": {
+          "unresolved_negative": 1,
+          "TN": 4,
+          "TP": 4
+        }
+      }
+    },
+    {
+      "frame": "194304_0",
+      "split": "confirmation",
+      "counts": {
+        "baseline": {
+          "unresolved_negative": 5,
+          "FN": 3
+        },
+        "split": {
+          "unresolved_negative": 5,
+          "FN": 3
+        },
+        "relations": {
+          "unresolved_negative": 5,
+          "FN": 3
+        },
+        "joint": {
+          "unresolved_negative": 5,
+          "FN": 3
+        }
+      }
+    },
+    {
+      "frame": "203454_0",
+      "split": "confirmation",
+      "counts": {
+        "baseline": {
+          "unresolved_negative": 8,
+          "FN": 6
+        },
+        "split": {
+          "unresolved_negative": 8,
+          "FN": 6
+        },
+        "relations": {
+          "TN": 2,
+          "TP": 3,
+          "FN": 3,
+          "unresolved_negative": 6
+        },
+        "joint": {
+          "TN": 2,
+          "TP": 3,
+          "FN": 3,
+          "unresolved_negative": 6
+        }
+      }
+    },
+    {
+      "frame": "202400_0",
+      "split": "confirmation",
+      "counts": {
+        "baseline": {
+          "FN": 4,
+          "unresolved_negative": 5
+        },
+        "split": {
+          "FN": 4,
+          "unresolved_negative": 5
+        },
+        "relations": {
+          "FN": 4,
+          "unresolved_negative": 5
+        },
+        "joint": {
+          "FN": 4,
+          "unresolved_negative": 5
+        }
+      }
+    },
+    {
+      "frame": "180503_185",
+      "split": "supplement",
+      "counts": {
+        "baseline": {
+          "unresolved_negative": 4,
+          "FN": 3
+        },
+        "split": {
+          "unresolved_negative": 4,
+          "FN": 3
+        },
+        "relations": {
+          "unresolved_negative": 4,
+          "FN": 3
+        },
+        "joint": {
+          "unresolved_negative": 4,
+          "FN": 3
+        }
+      }
+    },
+    {
+      "frame": "205249_0",
+      "split": "supplement",
+      "counts": {
+        "baseline": {
+          "unresolved_negative": 4,
+          "FN": 4
+        },
+        "split": {
+          "unresolved_negative": 4,
+          "FN": 4
+        },
+        "relations": {
+          "unresolved_negative": 4,
+          "FN": 4
+        },
+        "joint": {
+          "unresolved_negative": 4,
+          "FN": 4
+        }
+      }
+    }
+  ]
+}

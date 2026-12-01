@@ -1,0 +1,46 @@
+{
+  "scenes": 35,
+  "matched_objects": 330,
+  "reference_objects": 536,
+  "scores": {
+    "boxes": {
+      "all": {
+        "unresolved_negative": 2990,
+        "tn": 1405,
+        "fn": 321,
+        "tp": 306,
+        "fp": 62
+      },
+      "matched": {
+        "tn": 1405,
+        "tp": 306,
+        "fp": 62,
+        "fn": 1
+      },
+      "hard_negatives": {
+        "tn": 73,
+        "fp": 18
+      }
+    },
+    "measured": {
+      "all": {
+        "unresolved_negative": 2990,
+        "tn": 1412,
+        "fn": 321,
+        "tp": 306,
+        "fp": 55
+      },
+      "matched": {
+        "tn": 1412,
+        "tp": 306,
+        "fp": 55,
+        "fn": 1
+      },
+      "hard_negatives": {
+        "tn": 73,
+        "fp": 18
+      }
+    }
+  },
+  "prediction_sha256": "7f33c3287422574b61a0a1e5b5ab9e14c37ff19a106a94fb6501f7ff27f671ef"
+}

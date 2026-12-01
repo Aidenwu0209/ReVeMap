@@ -53,3 +53,5 @@ revemap query-scene --graph /data/scene_graph.json --relation supported_by --ref
 ## 封存与复核
 
 评分代码、场景选择和原始标签均在本目录内。3DSSG 使用 `score_3dssg.py`，真实地图近邻使用 `score_scannet_near.py seal` 再 `score_scannet_near.py score`，Orbbec 使用 `score_orbbec.py`。补充精简包缺失旁证与 UTF-8 兼容处理后，重新生成的 35 房近邻预测文件 SHA-256 仍为 `04a656fbffca58be5e93a36b29df433f07516c8c8f4938d9df81cd18f998138f`，两个 3DSSG 分组的 CSV 和汇总也逐字节相同。
+
+实测双侧近邻、局部承托面与多帧观察区域已在最终 8 段 Orbbec 产品和 35 个 ScanNet 房间配对复核。[第二轮逐问题结果与普通查询入口](round2/README.md)

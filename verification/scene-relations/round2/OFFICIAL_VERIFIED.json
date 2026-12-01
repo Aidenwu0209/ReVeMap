@@ -1,0 +1,150 @@
+{
+  "method": "Independent registered RGB-D reconstruction compared to full final released product. Exact sidecar bytes and all graph endpoint geometries, IDs, edges and gravity agree. Some complete packages also carry original signed naming records.",
+  "scenes": [
+    {
+      "scene": "20261016_171833_middle_of_second_floor_3dc3de34",
+      "map_sha256": "edf46cccd15d17759b0ef7e70602ca7abf1afffb8123c268c604400af0f2f56f",
+      "graph_regions_sha256": "1dddc6eeb73c3be2a8ad0b2d6d7b3385ac6859055862bd269d033962db7eb434",
+      "result_sha256": "6867d0c0562714a3fca051020cfb03f76dd1f06e6f61f4a14e334cb543c88827",
+      "graph_sha256": "2ce120605145411a09dd34945d3d90da10a1a0617a70a407b00f8b71942b46dd",
+      "nodes": 154,
+      "edges": 1720,
+      "region_count": 59,
+      "additional_signed_naming_fields": [
+        "evidence_frames",
+        "name",
+        "name_category_conflict",
+        "name_source"
+      ],
+      "outcomes": {
+        "unresolved_negative": 4,
+        "FN": 6,
+        "TN": 2,
+        "TP": 1
+      }
+    },
+    {
+      "scene": "20261016_174549_left_of_second_floor_566efd20",
+      "map_sha256": "653545693b45619c78752534e956a4253fa67b7a6c78ec51f6c17180252f5793",
+      "graph_regions_sha256": "c1ca62adc7dcf57382153bfa0048b2b0f2e6419e26fd357e1c639b44ff098367",
+      "result_sha256": "8d8924f52527db9550d1c679f68b5f86f97ba59da8019ff9a3263fced0b3b3ed",
+      "graph_sha256": "03eea22cebf042209b6b4bac26b6672ddcd343bc3f889913d18e05217feedb31",
+      "nodes": 87,
+      "edges": 591,
+      "region_count": 23,
+      "additional_signed_naming_fields": [
+        "evidence_frames",
+        "name",
+        "name_category_conflict",
+        "name_source"
+      ],
+      "outcomes": {
+        "TP": 2,
+        "TN": 4,
+        "FN": 4,
+        "unresolved_negative": 2
+      }
+    },
+    {
+      "scene": "20261016_175416_left_of_first_floor_4e750600",
+      "map_sha256": "4cbf647f02a3b55e96dae5d516ec4a123da1ee1a614084a08f4d67eff33e61c2",
+      "graph_regions_sha256": "3acc9578aec61680f3ed1ffb97762f4f28daa9c57b548bdaabae01150b88ffa0",
+      "result_sha256": "8775397c7c79e49e2e57fff0b6c348b0d7d142e41b43f70360a667a1c62ef219",
+      "graph_sha256": "25a67893d6dbfa415f0aa4ab4ade368fe905c3cd3c233fadbfdf34ba49cd759a",
+      "nodes": 284,
+      "edges": 2319,
+      "region_count": 162,
+      "additional_signed_naming_fields": [],
+      "outcomes": {
+        "unresolved_negative": 1,
+        "TN": 4,
+        "TP": 4
+      }
+    },
+    {
+      "scene": "20261016_180503_right_of_first_floor_e8b940e5",
+      "map_sha256": "f6fb0aada64db019fb6696b1881af554e385fec1e680a7410ddbc2bed6085776",
+      "graph_regions_sha256": "0ce8889688058d5405a581b9626dddae7828fbd777b500852bb4bae79f7f4ee9",
+      "result_sha256": "ae47a9ac190534ce90e00e00a2b68f7a06b1be7d84b70020f6283789f9d2c904",
+      "graph_sha256": "80ad6205dbbf39a5ea0f5dba1c9b8eeb8085501f4b9c46a4491eab386fda35e9",
+      "nodes": 99,
+      "edges": 441,
+      "region_count": 50,
+      "additional_signed_naming_fields": [],
+      "outcomes": {
+        "unresolved_negative": 4,
+        "FN": 3
+      }
+    },
+    {
+      "scene": "20261016_194304_full_of_first_floor_1bd66ec5",
+      "map_sha256": "301431a960def80635ca54abd42bd84d1d9f67737557041d9b918147e091c71d",
+      "graph_regions_sha256": "bb074ea5166440b6edc13f4da7a68440503f3f66d34d6d5984fba1e33b30defb",
+      "result_sha256": "60788da3a139955f023689b68bd5b2130abfbeae74b9735b1768b2a77006d12e",
+      "graph_sha256": "e5d63ac3bbb7dcabd093478c033c8efc25c660afb1dec97cca255ee19e666298",
+      "nodes": 413,
+      "edges": 2679,
+      "region_count": 278,
+      "additional_signed_naming_fields": [
+        "evidence_frames",
+        "name",
+        "name_source"
+      ],
+      "outcomes": {
+        "unresolved_negative": 5,
+        "FN": 3
+      }
+    },
+    {
+      "scene": "20261016_202400_right_of_third_floor_8c1bb866",
+      "map_sha256": "f8fee40f1ff45132b7a77e3af5dfa597cf6b0ea9d9dc3f8c22d400483d20f5ed",
+      "graph_regions_sha256": "2466745485a49b3d92b7aa5b5e460b4658ab705478b12176c3bc11825983f72a",
+      "result_sha256": "90077d2688a97b362cb6da77fcb7e68fdd440f3ec40e82cd9da4f4d1d2b3e0db",
+      "graph_sha256": "816bc5da351105e1b63073834abf14f4068687556964e15c8c0d3d691fe4e279",
+      "nodes": 84,
+      "edges": 467,
+      "region_count": 29,
+      "additional_signed_naming_fields": [],
+      "outcomes": {
+        "FN": 4,
+        "unresolved_negative": 5
+      }
+    },
+    {
+      "scene": "20261016_203454_left_of_third_floor_7bb82e5d",
+      "map_sha256": "93fbce267e7da2eb019b47348067df91a8018132349a90a4f09220e040b6995a",
+      "graph_regions_sha256": "f56aa7570b0dd0cd486315d39895383ed66f44999c881433bf16d20d5c198eae",
+      "result_sha256": "5fdd79a1dc5b8109f0778cbc6a54e3a45e04e8ae0434c14d3e4b2e377d3c107b",
+      "graph_sha256": "26d5c00a0d03fc9ae06f8a6943071386d8eaeaef8c343750a7eea66db62692b9",
+      "nodes": 141,
+      "edges": 1095,
+      "region_count": 71,
+      "additional_signed_naming_fields": [],
+      "outcomes": {
+        "TN": 2,
+        "TP": 3,
+        "FN": 3,
+        "unresolved_negative": 6
+      }
+    },
+    {
+      "scene": "20261016_205249_full_of_third_floor_e09cc6fc",
+      "map_sha256": "69ba53ebf29798c97e8512bd838ec6310557f111ee2cc392b7945d6d228fc67e",
+      "graph_regions_sha256": "775c50b5d698d080cf47e4db9bbde6e15a9deef095cd68a3c4b0887d0b655c4c",
+      "result_sha256": "dda302db166e160fa97c4f51196213c4d1a80953d64f855deda34544b6fb232d",
+      "graph_sha256": "58c8a397621e434e8b163e6c701a2548225d2aa863af9025b59a7a64f23ef5b9",
+      "nodes": 257,
+      "edges": 1210,
+      "region_count": 136,
+      "additional_signed_naming_fields": [
+        "evidence_frames",
+        "name",
+        "name_source"
+      ],
+      "outcomes": {
+        "unresolved_negative": 4,
+        "FN": 4
+      }
+    }
+  ]
+}

@@ -140,15 +140,17 @@ def execute_query(graph, *, question=None, plan=None):
     if (question is None) == (plan is None):
         raise ValueError("Supply exactly one question or query plan")
     nodes = _validate_graph(graph)
-    base = {"instance_ids": [], "objects": [], "evidence": [], "count": None,
-            "count_scope": "detected_instances_in_current_map", "provenance": graph.get("provenance", {"bound": False}),
+    has_regions = any(n.get("endpoint_kind") == "observation_region" for n in nodes.values())
+    base = {"instance_ids": [], "region_ids": [], "endpoint_ids": [], "objects": [], "evidence": [], "count": None,
+            "count_scope": "mapped_instances_and_observed_regions" if has_regions else "detected_instances_in_current_map",
+            "provenance": graph.get("provenance", {"bound": False}),
             "relation_scope": graph["relation_scope"]}
     try:
         plan = parse_question(question) if question is not None else validate_plan(plan)
     except UnsupportedQuery as error:
         return {**base, "status": "unsupported", "reason": "unsupported_question", "answer": str(error)}
     base['query'] = plan
-    selected = set(query_graph(graph, label=plan['label'])['instance_ids'])
+    selected = set(query_graph(graph, label=plan['label'])['endpoint_ids'])
     evidence, resolved = [], []
     for condition in plan['conditions']:
         reference = condition['reference']
@@ -173,12 +175,15 @@ def execute_query(graph, *, question=None, plan=None):
         result = query_graph(graph, relation=relation, reference_id=oid)
         if result.get('reason') == 'world_up_required':
             return {**base, 'status': 'unknown', 'reason': 'world_up_required', 'answer': '未确定地图的向上方向，不能判断上方或下方关系。'}
-        selected.intersection_update(result['instance_ids'])
+        selected.intersection_update(result['endpoint_ids'])
         evidence.extend(result['evidence'])
     ids = sorted(selected)
     evidence = [e for e in evidence if e.get('instance_id') in selected or e.get('source') in selected or e.get('target') in selected]
-    answer = f"当前地图检测到符合条件的对象 {len(ids)} 个。" if plan['operation'] == 'count' else ("匹配实例：" + "、".join(f"#{i}" for i in ids) if ids else "当前地图未找到符合条件的对象。")
+    identifiers = [f"实测区域 R{nodes[i]['region_id']}（图节点 {i}）" if nodes[i].get("endpoint_kind") == "observation_region"
+                   else f"#{i}" for i in ids]
+    answer = f"当前地图检测到符合条件的对象 {len(ids)} 个。" if plan['operation'] == 'count' else ("匹配对象：" + "、".join(identifiers) if ids else "当前地图未找到符合条件的对象。")
+    from .graph_regions import endpoint_ids
     return {**base, 'status': 'matched' if ids or plan['operation'] == 'count' else 'unknown',
-            'reason': None if ids else 'no_matching_object', 'instance_ids': ids,
+            'reason': None if ids else 'no_matching_object', **endpoint_ids([nodes[i] for i in ids]),
             'objects': [nodes[i] for i in ids], 'evidence': evidence, 'count': len(ids),
             'answer': answer, 'resolved_references': [{'relation': r, 'instance_id': i} for r, i in resolved]}

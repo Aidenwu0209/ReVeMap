@@ -1,0 +1,97 @@
+{
+  "status": "matched",
+  "reason": null,
+  "endpoint_ids": [
+    149
+  ],
+  "instance_ids": [
+    149
+  ],
+  "region_ids": [],
+  "objects": [
+    {
+      "instance_id": 149,
+      "semantic_id": 45,
+      "label": "laptop",
+      "name": null,
+      "name_source": null,
+      "name_category_conflict": false,
+      "semantic_class_counts": {
+        "45": 178
+      },
+      "semantic_class_tie": false,
+      "point_count": 178,
+      "centroid_m": [
+        -0.4380446690856741,
+        0.4359092243601767,
+        -0.47307185560799714
+      ],
+      "aabb_min_m": [
+        -0.549693763256073,
+        0.30855271220207214,
+        -0.5798435807228088
+      ],
+      "aabb_max_m": [
+        -0.2350533902645111,
+        0.5782260894775391,
+        -0.3535948395729065
+      ],
+      "class_share": 1.0,
+      "mean_observation_score": null,
+      "evidence_frames": [],
+      "evidence": [],
+      "endpoint_id": 149,
+      "endpoint_kind": "map_instance",
+      "map_instance_id": 149
+    }
+  ],
+  "label_matches": [
+    {
+      "instance_id": 149,
+      "fields": [
+        "class_label"
+      ],
+      "name_category_conflict": false
+    }
+  ],
+  "evidence": [
+    {
+      "source": 149,
+      "target": 27,
+      "relation": "supported_by",
+      "symmetric": false,
+      "vertical_gap_m": 0.006808148045480578,
+      "footprint_overlap": 1.0,
+      "bearing_estimate": "measured_local_surface",
+      "local_surface_gap_m": 0.006808148045480578,
+      "bottom_witness_cells": 13,
+      "bottom_witness_share": 1.0,
+      "external_plane_cells": 97,
+      "plane_up_cosine": 0.999997069447733
+    }
+  ],
+  "query": {
+    "label": "laptop",
+    "nearest_to": null,
+    "relation": "supported_by",
+    "reference_id": 27
+  },
+  "provenance": {
+    "bound": false,
+    "map_sha256": "4cbf647f02a3b55e96dae5d516ec4a123da1ee1a614084a08f4d67eff33e61c2",
+    "classes_sha256": "e8c39e9e397527ce13f46c68ff5f308a4ea9a91c941ab0f0abdc01cbc55f288d",
+    "source": "/home/aidenwu/Documents/ReVeMap-open-instance-round2/split/v2/products/20261016_175416_left_of_first_floor_4e750600",
+    "graph_regions_sha256": "3acc9578aec61680f3ed1ffb97762f4f28daa9c57b548bdaabae01150b88ffa0",
+    "observed_evidence_sha256": {
+      "map_labeled.ply": "4cbf647f02a3b55e96dae5d516ec4a123da1ee1a614084a08f4d67eff33e61c2",
+      "classes.json": "e8c39e9e397527ce13f46c68ff5f308a4ea9a91c941ab0f0abdc01cbc55f288d",
+      "observations/primary_trajectory.json": "727d893a3f3833221c4e28de413c6caea678aa97741c1f6e1192f592560205d1",
+      "grounded_names.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "data_product": "observed",
+    "data_source": "completed_map",
+    "source_scope": null
+  },
+  "relation_scope": "Measured geometry hypotheses, not physical contact verification",
+  "score_scope": "observation scores and class shares are not calibrated probabilities"
+}

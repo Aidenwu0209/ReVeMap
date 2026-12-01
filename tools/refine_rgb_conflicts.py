@@ -454,6 +454,9 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
                 orig, base, native_classes, classes, names, sensor, trajectory
             )
             write_result(dest, native, base, classes, overlay, labels, objects)
+        if display_policy == "observed":
+            from graph_observation_regions import publish_regions
+            display_record["graph_observation_regions"] = publish_regions(dest, len(orig), sensor)
         record = {
             "status": "completed",
             "GT_used": False,
@@ -475,7 +478,8 @@ def run(native, refined, sensor, output, door_protection="assembly_connected", n
             record["display"] = display_record
             record["discovery"] = discovery
             record["display_policies"] = {name: digest(Path(__file__).with_name(name)) for name in
-                ("observed_semantic_surface.py","multiview_surface_labels.py","observed_map_product.py","bind_grounded_names.py")}
+                ("observed_semantic_surface.py", "multiview_surface_labels.py", "observed_map_product.py",
+                 "bind_grounded_names.py", "graph_observation_regions.py")}
             if public_gap_policy == "fill-unnamed":
                 record["display_policies"]["complete_public_gaps.py"] = digest(Path(__file__).with_name("complete_public_gaps.py"))
             if scene_objects is not None:

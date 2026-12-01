@@ -146,7 +146,7 @@ def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None
             aligned = points @ basis
             projected[int(oid)] = (aligned.min(axis=0), aligned.max(axis=0), aligned.mean(axis=0))
     edges = relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_overlap,
-                           max_relation_candidates, relation_policy)
+                           max_relation_candidates, relation_policy, basis)
     return {
         "schema": SCHEMA, "coordinate_units": "metres",
         "world_up": basis[:, 2].tolist() if basis is not None else None,
@@ -165,7 +165,7 @@ def build_graph(xyz, semantic, instance, classes, *, confidence=None, names=None
 
 
 def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_overlap,
-                   max_relation_candidates, relation_policy):
+                   max_relation_candidates, relation_policy, basis=None):
     """Infer edges from measured object statistics and optional measured vertex samples."""
     from scipy.spatial import cKDTree
     trees = {}
@@ -180,9 +180,14 @@ def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_o
             first, second = sorted((a["instance_id"], b["instance_id"]), key=lambda oid: len(samples[oid]))
             if second not in trees:
                 trees[second] = cKDTree(samples[second])
-            distances = trees[second].query(samples[first], distance_upper_bound=near_m + 1e-9)[0]
+            distances, nearest = trees[second].query(samples[first], distance_upper_bound=near_m + 1e-9)
             supported = np.isfinite(distances)
             close = bool(supported.sum() >= min(3, len(samples[first])))
+            if close and len(np.unique(nearest[supported])) < min(3, len(samples[second])):
+                # Check both surfaces. Several vertices can all touch one stray voxel.
+                _, neighbors = trees[second].query(samples[first][supported], k=min(3, len(samples[second])),
+                                                   distance_upper_bound=near_m + 1e-9)
+                close = len(np.unique(neighbors[neighbors < len(samples[second])])) >= min(3, len(samples[second]))
             if close:
                 witness = {"surface_gap_m": float(distances.min()), "support_cells": int(supported.sum())}
         if close:
@@ -196,6 +201,8 @@ def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_o
                               "relation": "contains", "symmetric": False,
                               "basis": "strict AABB containment, not physical enclosure"})
     if projected:
+        aligned = {k: v @ basis for k,v in samples.items()} if basis is not None else {}
+        planar_trees = {}
         for i, j in _candidate_pairs([projected[n["instance_id"]][0][:2] for n in nodes],
                                      [projected[n["instance_id"]][1][:2] for n in nodes],
                                      0., max_relation_candidates):
@@ -216,14 +223,74 @@ def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_o
                     bearing = "floor_mean_height"
                 if relation_policy == "measured":
                     contact_gap = support_gap_m + min(.05, .1 * float(hi_u[2] - lo_u[2]))
+                patch = {}
+                uid, lid = upper["instance_id"], lower["instance_id"]
+                if (share >= footprint_overlap and center_u[2] > center_l[2] and abs(gap) > contact_gap
+                        and uid in aligned and lid in aligned):
+                    patch = _local_bearing(aligned[uid], aligned[lid], lid, planar_trees, support_gap_m)
+                    if patch:
+                        gap = patch["local_surface_gap_m"]
+                        bearing = "measured_local_surface"
                 if share >= footprint_overlap and gap >= -contact_gap and center_u[2] > center_l[2]:
                     edge = {"source": upper["instance_id"], "target": lower["instance_id"],
                             "relation": "above", "symmetric": False,
-                            "vertical_gap_m": gap, "footprint_overlap": share, "bearing_estimate": bearing}
+                            "vertical_gap_m": gap, "footprint_overlap": share, "bearing_estimate": bearing, **patch}
                     edges.append(edge)
                     if abs(gap) <= contact_gap:
                         edges.append({**edge, "relation": "supported_by"})
     return edges
+
+
+def _local_bearing(upper, lower, lower_id, trees, tolerance):
+    """Find a horizontally distributed surface under the measured object's bottom."""
+    from scipy.spatial import cKDTree
+    if len(upper) < 8 or len(lower) < 12:
+        return {}
+    z = np.quantile(upper[:, 2], .12)
+    foot = upper[upper[:, 2] <= z + .025]
+    if len(foot) < 5 or np.max(np.ptp(foot[:, :2], axis=0)) > 1.8:
+        return {}
+    if lower_id not in trees:
+        trees[lower_id] = cKDTree(lower[:, :2])
+    center = foot[:, :2].mean(axis=0)
+    radius = float(np.linalg.norm(foot[:, :2] - center, axis=1).max() + .18)
+    nearby = lower[trees[lower_id].query_ball_point(center, radius)]
+    plane = nearby[np.abs(nearby[:, 2] - z) <= .035]
+    if len(plane) < 12:
+        return {}
+    beyond = ((plane[:, :2] < foot[:, :2].min(axis=0) - .035) |
+              (plane[:, :2] > foot[:, :2].max(axis=0) + .035)).any(axis=1)
+    if len(np.unique(np.floor(plane[beyond,:2] / .05), axis=0)) < 4:
+        return {}
+    _, extent, axes = np.linalg.svd(plane - plane.mean(axis=0), full_matrices=False)
+    if abs(axes[-1, 2]) < .94 or extent[1] / np.sqrt(len(plane)) < .05:
+        return {}
+    plane_tree = cKDTree(plane[:, :2])
+    indices = plane_tree.query_ball_point(foot[:, :2], .075)
+    gaps, xy = [], []
+    for p, rows in zip(foot, indices):
+        if not rows:
+            continue
+        h = plane[rows, 2]
+        if len(h) < 2:
+            continue
+        gaps.append(float(p[2] - np.median(h)))
+        xy.append(p[:2])
+    if len(xy) < max(5, .4 * len(foot)):
+        return {}
+    xy = np.asarray(xy)
+    spreads = np.linalg.svd(xy - xy.mean(axis=0), compute_uv=False) / np.sqrt(len(xy))
+    # A thin object can rest on an edge. Require measurable extent along that
+    # edge, and resolve its transverse spread above a 4 cm cell's quantization noise.
+    if spreads[0] < .045 or spreads[1] < .04 / np.sqrt(12):
+        return {}
+    gap = float(np.median(gaps))
+    if abs(gap) > tolerance:
+        return {}
+    return {"local_surface_gap_m": gap, "bottom_witness_cells": len(xy),
+            "bottom_witness_share": len(xy) / len(foot),
+            "external_plane_cells": len(np.unique(np.floor(plane[beyond,:2] / .05), axis=0)),
+            "plane_up_cosine": float(abs(axes[-1, 2]))}
 
 
 def build_from_artifacts(source, **options):
@@ -250,17 +317,37 @@ def build_from_artifacts(source, **options):
         from .observed_scene import floor_up
         trajectory = json.loads(paths["trajectory"].read_bytes())
         options["world_up"], gravity = floor_up(xyz, vertices["semantic_id"], classes, trajectory["poses"])
+    from .graph_regions import attach, overlay
+    region_source = options.pop("observation_regions", None)
+    filename = "observations/graph_regions.npz"
+    if region_source is None and filename in receipt.get("outputs", {}):
+        region_source = paths["map"].parent / filename
+        if sha256_file(region_source) != receipt["outputs"][filename]:
+            raise ValueError("Published graph region digest mismatch")
+    semantic, instance, records = vertices["semantic_id"], vertices["instance_id"], {}
+    if region_source is not None:
+        outputs = receipt.get("outputs", {})
+        expected = {"primary_sha256": outputs.get("observations/primary_trajectory.json"),
+                    "secondary_sha256": outputs.get("observations/secondary_trajectory.json"),
+                    "detector_sha256": outputs.get("observations/supporting_scene_objects/detections.json")
+                    or outputs.get("observations/scene_objects/detections.json")}
+        semantic, instance, classes, records = overlay(region_source, semantic, instance, classes,
+                                                      sha256_file(paths["map"]), expected=expected)
     graph = build_graph(
         xyz,
-        vertices["semantic_id"], vertices["instance_id"], classes,
+        semantic, instance, classes,
         confidence=vertices["semantic_confidence"] if "semantic_confidence" in vertices.dtype.names else None,
         names=names, **options,
     )
+    attach(graph, records, int(np.sum(vertices["instance_id"] == 0)))
+    graph["semantic_unknown_points"] = int(np.sum(vertices["semantic_id"] == 0))
     graph["provenance"] = {"bound": bundle["provenance_bound"],
                            "map_sha256": sha256_file(paths["map"]),
                            "classes_sha256": sha256_file(paths["classes"]),
                            "source": str(Path(source).resolve())}
     graph["gravity_evidence"] = gravity
+    if region_source is not None:
+        graph["provenance"]["graph_regions_sha256"] = sha256_file(region_source)
     if checked:
         graph["provenance"].update(observed_evidence_sha256=checked, data_product="observed")
     graph["provenance"].update(data_source=receipt.get("data_source", "completed_map"),
@@ -364,8 +451,9 @@ def query_graph(graph, *, label=None, nearest_to=None, relation=None, reference_
             evidence = [{"instance_id": n["instance_id"], "reference_id": nearest_to,
                          "centroid_distance_m": distances[n["instance_id"]]} for n in selected]
     selected.sort(key=lambda n: n["instance_id"])
+    from .graph_regions import endpoint_ids
     return {"status": "matched" if selected else "unknown", "reason": reason or (None if selected else "no_matching_object"),
-            "instance_ids": [n["instance_id"] for n in selected], "objects": selected,
+            **endpoint_ids(selected), "objects": selected,
             "label_matches": [{"instance_id": n["instance_id"],
                                "fields": [field for field, value in (("class_label", n["label"]), ("consensus_name", n["name"]))
                                           if value and _label(value) == _label(label)],
@@ -381,12 +469,13 @@ def add_commands(commands):
     build = commands.add_parser("build-scene-graph", help="build measured object/relationship graph from a completed result")
     build.add_argument("--result", type=Path, required=True)
     build.add_argument("--output", type=Path, required=True)
+    build.add_argument("--observation-regions", type=Path, help="map-bound graph-only depth region archive")
     build.add_argument("--world-up", nargs=3, type=float, metavar=("X", "Y", "Z"))
     build.add_argument("--near-m", type=float, default=.5)
     build.add_argument("--relation-policy", choices=("measured", "boxes"), default="measured")
     def run_build(args):
         graph = build_from_artifacts(args.result, world_up=args.world_up, near_m=args.near_m,
-                                     relation_policy=args.relation_policy)
+                                     relation_policy=args.relation_policy, observation_regions=args.observation_regions)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8") as stream:
             json.dump(graph, stream, ensure_ascii=False, indent=2, allow_nan=False)

@@ -1,0 +1,694 @@
+{
+  "source": "Raw Orbbec RGB images in the 20261130 blind_rgb archive. Points are interiors on a 460 by 260 scaled frame. Two or more interiors may denote one physical object. Relation labels were set from RGB before generating graphs or identifying predicted instances.",
+  "split": "Second floor for development. First and third floors for confirmation. Two recordings from one floor stay together.",
+  "frames": [
+    {
+      "key": "171833_551",
+      "split": "development",
+      "objects": {
+        "left carton": [
+          [
+            154,
+            120
+          ]
+        ],
+        "right carton": [
+          [
+            237,
+            119
+          ]
+        ],
+        "black slab": [
+          [
+            193,
+            131
+          ]
+        ],
+        "white stand": [
+          [
+            182,
+            159
+          ],
+          [
+            207,
+            157
+          ]
+        ],
+        "black stool": [
+          [
+            319,
+            119
+          ],
+          [
+            309,
+            126
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "left carton",
+          "black slab",
+          [
+            "near",
+            "above",
+            "supported_by"
+          ],
+          []
+        ],
+        [
+          "right carton",
+          "black slab",
+          [
+            "near",
+            "above",
+            "supported_by"
+          ],
+          []
+        ],
+        [
+          "left carton",
+          "black stool",
+          [],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "white stand",
+          "black stool",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "174549_0",
+      "split": "development",
+      "objects": {
+        "front carton": [
+          [
+            75,
+            230
+          ],
+          [
+            92,
+            239
+          ]
+        ],
+        "small carton": [
+          [
+            186,
+            234
+          ]
+        ],
+        "grey unit": [
+          [
+            232,
+            205
+          ],
+          [
+            239,
+            192
+          ]
+        ],
+        "middle cabinet": [
+          [
+            309,
+            184
+          ]
+        ],
+        "top cartons": [
+          [
+            341,
+            110
+          ],
+          [
+            353,
+            105
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "front carton",
+          "small carton",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "small carton",
+          "grey unit",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "grey unit",
+          "middle cabinet",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "top cartons",
+          "middle cabinet",
+          [
+            "near",
+            "above",
+            "supported_by"
+          ],
+          []
+        ],
+        [
+          "top cartons",
+          "front carton",
+          [],
+          [
+            "supported_by"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "175416_303",
+      "split": "confirmation",
+      "objects": {
+        "laptop": [
+          [
+            190,
+            91
+          ],
+          [
+            188,
+            81
+          ]
+        ],
+        "white table": [
+          [
+            243,
+            112
+          ],
+          [
+            282,
+            122
+          ]
+        ],
+        "left carton": [
+          [
+            45,
+            132
+          ],
+          [
+            55,
+            148
+          ]
+        ],
+        "back fan": [
+          [
+            277,
+            44
+          ]
+        ],
+        "rear tool cabinet": [
+          [
+            282,
+            77
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "laptop",
+          "white table",
+          [
+            "near",
+            "above",
+            "supported_by"
+          ],
+          []
+        ],
+        [
+          "left carton",
+          "white table",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "laptop",
+          "left carton",
+          [],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "back fan",
+          "white table",
+          [],
+          [
+            "supported_by"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "194304_0",
+      "split": "confirmation",
+      "objects": {
+        "left red cabinet": [
+          [
+            106,
+            224
+          ],
+          [
+            105,
+            238
+          ]
+        ],
+        "right tool drawers": [
+          [
+            257,
+            218
+          ],
+          [
+            250,
+            228
+          ]
+        ],
+        "white noticeboard": [
+          [
+            275,
+            52
+          ],
+          [
+            252,
+            45
+          ]
+        ],
+        "small upper carton": [
+          [
+            80,
+            42
+          ]
+        ],
+        "black tall cabinet": [
+          [
+            17,
+            115
+          ],
+          [
+            19,
+            134
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "left red cabinet",
+          "right tool drawers",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "white noticeboard",
+          "right tool drawers",
+          [
+            "above"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "small upper carton",
+          "black tall cabinet",
+          [
+            "above"
+          ],
+          []
+        ],
+        [
+          "small upper carton",
+          "right tool drawers",
+          [],
+          [
+            "supported_by"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "203454_0",
+      "split": "confirmation",
+      "objects": {
+        "box": [
+          [
+            266,
+            125
+          ],
+          [
+            262,
+            124
+          ]
+        ],
+        "bar table": [
+          [
+            292,
+            134
+          ],
+          [
+            319,
+            135
+          ]
+        ],
+        "right stool": [
+          [
+            306,
+            160
+          ],
+          [
+            303,
+            160
+          ]
+        ],
+        "left display cabinet": [
+          [
+            123,
+            152
+          ],
+          [
+            133,
+            152
+          ]
+        ],
+        "white low cabinet": [
+          [
+            178,
+            162
+          ],
+          [
+            181,
+            170
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "box",
+          "bar table",
+          [
+            "near",
+            "above",
+            "supported_by"
+          ],
+          []
+        ],
+        [
+          "right stool",
+          "bar table",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "box",
+          "right stool",
+          [
+            "above"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "left display cabinet",
+          "white low cabinet",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "left display cabinet",
+          "right stool",
+          [],
+          [
+            "near",
+            "supported_by"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "202400_0",
+      "split": "confirmation",
+      "objects": {
+        "back monitor": [
+          [
+            399,
+            118
+          ],
+          [
+            414,
+            116
+          ]
+        ],
+        "monitor desk": [
+          [
+            391,
+            141
+          ],
+          [
+            389,
+            145
+          ]
+        ],
+        "armchair": [
+          [
+            330,
+            182
+          ],
+          [
+            333,
+            179
+          ]
+        ],
+        "glass partition": [
+          [
+            83,
+            82
+          ],
+          [
+            94,
+            80
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "back monitor",
+          "monitor desk",
+          [
+            "near",
+            "above",
+            "supported_by"
+          ],
+          []
+        ],
+        [
+          "armchair",
+          "monitor desk",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "glass partition",
+          "back monitor",
+          [],
+          [
+            "near",
+            "supported_by"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "180503_185",
+      "split": "supplement",
+      "objects": {
+        "upper brown carton": [
+          [
+            157,
+            71
+          ],
+          [
+            165,
+            73
+          ]
+        ],
+        "black storage rack": [
+          [
+            132,
+            92
+          ],
+          [
+            186,
+            96
+          ],
+          [
+            198,
+            121
+          ]
+        ],
+        "front office chair": [
+          [
+            282,
+            200
+          ],
+          [
+            302,
+            183
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "upper brown carton",
+          "black storage rack",
+          [
+            "near",
+            "above",
+            "supported_by"
+          ],
+          []
+        ],
+        [
+          "upper brown carton",
+          "front office chair",
+          [],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "front office chair",
+          "black storage rack",
+          [],
+          [
+            "supported_by"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "205249_0",
+      "split": "supplement",
+      "objects": {
+        "right carton": [
+          [
+            410,
+            150
+          ],
+          [
+            417,
+            153
+          ]
+        ],
+        "bar table": [
+          [
+            440,
+            164
+          ],
+          [
+            397,
+            164
+          ]
+        ],
+        "near right stool": [
+          [
+            418,
+            189
+          ],
+          [
+            429,
+            189
+          ]
+        ],
+        "white tower fan": [
+          [
+            347,
+            190
+          ],
+          [
+            348,
+            202
+          ]
+        ]
+      },
+      "pairs": [
+        [
+          "right carton",
+          "bar table",
+          [
+            "near",
+            "above",
+            "supported_by"
+          ],
+          []
+        ],
+        [
+          "near right stool",
+          "bar table",
+          [
+            "near"
+          ],
+          [
+            "supported_by"
+          ]
+        ],
+        [
+          "white tower fan",
+          "right carton",
+          [],
+          [
+            "supported_by"
+          ]
+        ]
+      ]
+    }
+  ],
+  "derived_negatives": "For an annotated above or supported_by edge the reverse directed query is false. No unlisted edge is treated as a physical negative. Within the directed pair neither presence nor absence is inferred for omitted tags.",
+  "supplement_protocol": "Independent annotation of original RGB only. Audited previously uncovered recordings at 0, 0.25, 0.5, 0.75 of capture. Added two frames with visible endpoints and typed support negatives. Old confirmation remains the primary comparison."
+}

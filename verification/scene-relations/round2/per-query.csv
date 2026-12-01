@@ -1,0 +1,321 @@
+frame,group,arm,source,target,relation,truth,valid,predicted,outcome
+171833_551,development,baseline,black slab,left carton,above,False,False,False,unresolved_negative
+171833_551,development,split,black slab,left carton,above,False,False,False,unresolved_negative
+171833_551,development,relations,black slab,left carton,above,False,False,False,unresolved_negative
+171833_551,development,joint,black slab,left carton,above,False,False,False,unresolved_negative
+171833_551,development,baseline,black slab,left carton,supported_by,False,False,False,unresolved_negative
+171833_551,development,split,black slab,left carton,supported_by,False,False,False,unresolved_negative
+171833_551,development,relations,black slab,left carton,supported_by,False,False,False,unresolved_negative
+171833_551,development,joint,black slab,left carton,supported_by,False,False,False,unresolved_negative
+171833_551,development,baseline,black slab,right carton,above,False,False,False,unresolved_negative
+171833_551,development,split,black slab,right carton,above,False,False,False,unresolved_negative
+171833_551,development,relations,black slab,right carton,above,False,False,False,unresolved_negative
+171833_551,development,joint,black slab,right carton,above,False,False,False,unresolved_negative
+171833_551,development,baseline,black slab,right carton,supported_by,False,False,False,unresolved_negative
+171833_551,development,split,black slab,right carton,supported_by,False,False,False,unresolved_negative
+171833_551,development,relations,black slab,right carton,supported_by,False,False,False,unresolved_negative
+171833_551,development,joint,black slab,right carton,supported_by,False,False,False,unresolved_negative
+171833_551,development,baseline,left carton,black slab,above,True,False,False,FN
+171833_551,development,split,left carton,black slab,above,True,False,False,FN
+171833_551,development,relations,left carton,black slab,above,True,False,False,FN
+171833_551,development,joint,left carton,black slab,above,True,False,False,FN
+171833_551,development,baseline,left carton,black slab,near,True,False,False,FN
+171833_551,development,split,left carton,black slab,near,True,False,False,FN
+171833_551,development,relations,left carton,black slab,near,True,False,False,FN
+171833_551,development,joint,left carton,black slab,near,True,False,False,FN
+171833_551,development,baseline,left carton,black slab,supported_by,True,False,False,FN
+171833_551,development,split,left carton,black slab,supported_by,True,False,False,FN
+171833_551,development,relations,left carton,black slab,supported_by,True,False,False,FN
+171833_551,development,joint,left carton,black slab,supported_by,True,False,False,FN
+171833_551,development,baseline,left carton,black stool,supported_by,False,False,False,unresolved_negative
+171833_551,development,split,left carton,black stool,supported_by,False,False,False,unresolved_negative
+171833_551,development,relations,left carton,black stool,supported_by,False,True,False,TN
+171833_551,development,joint,left carton,black stool,supported_by,False,True,False,TN
+171833_551,development,baseline,right carton,black slab,above,True,False,False,FN
+171833_551,development,split,right carton,black slab,above,True,False,False,FN
+171833_551,development,relations,right carton,black slab,above,True,False,False,FN
+171833_551,development,joint,right carton,black slab,above,True,False,False,FN
+171833_551,development,baseline,right carton,black slab,near,True,False,False,FN
+171833_551,development,split,right carton,black slab,near,True,False,False,FN
+171833_551,development,relations,right carton,black slab,near,True,False,False,FN
+171833_551,development,joint,right carton,black slab,near,True,False,False,FN
+171833_551,development,baseline,right carton,black slab,supported_by,True,False,False,FN
+171833_551,development,split,right carton,black slab,supported_by,True,False,False,FN
+171833_551,development,relations,right carton,black slab,supported_by,True,False,False,FN
+171833_551,development,joint,right carton,black slab,supported_by,True,False,False,FN
+171833_551,development,baseline,white stand,black stool,near,True,False,False,FN
+171833_551,development,split,white stand,black stool,near,True,False,False,FN
+171833_551,development,relations,white stand,black stool,near,True,True,True,TP
+171833_551,development,joint,white stand,black stool,near,True,True,True,TP
+171833_551,development,baseline,white stand,black stool,supported_by,False,False,False,unresolved_negative
+171833_551,development,split,white stand,black stool,supported_by,False,False,False,unresolved_negative
+171833_551,development,relations,white stand,black stool,supported_by,False,True,False,TN
+171833_551,development,joint,white stand,black stool,supported_by,False,True,False,TN
+174549_0,development,baseline,front carton,small carton,near,True,True,True,TP
+174549_0,development,split,front carton,small carton,near,True,True,True,TP
+174549_0,development,relations,front carton,small carton,near,True,True,True,TP
+174549_0,development,joint,front carton,small carton,near,True,True,True,TP
+174549_0,development,baseline,front carton,small carton,supported_by,False,True,False,TN
+174549_0,development,split,front carton,small carton,supported_by,False,True,False,TN
+174549_0,development,relations,front carton,small carton,supported_by,False,True,False,TN
+174549_0,development,joint,front carton,small carton,supported_by,False,True,False,TN
+174549_0,development,baseline,grey unit,middle cabinet,near,True,False,False,FN
+174549_0,development,split,grey unit,middle cabinet,near,True,False,False,FN
+174549_0,development,relations,grey unit,middle cabinet,near,True,False,False,FN
+174549_0,development,joint,grey unit,middle cabinet,near,True,False,False,FN
+174549_0,development,baseline,grey unit,middle cabinet,supported_by,False,False,False,unresolved_negative
+174549_0,development,split,grey unit,middle cabinet,supported_by,False,False,False,unresolved_negative
+174549_0,development,relations,grey unit,middle cabinet,supported_by,False,False,False,unresolved_negative
+174549_0,development,joint,grey unit,middle cabinet,supported_by,False,False,False,unresolved_negative
+174549_0,development,baseline,middle cabinet,top cartons,above,False,True,False,TN
+174549_0,development,split,middle cabinet,top cartons,above,False,True,False,TN
+174549_0,development,relations,middle cabinet,top cartons,above,False,True,False,TN
+174549_0,development,joint,middle cabinet,top cartons,above,False,True,False,TN
+174549_0,development,baseline,middle cabinet,top cartons,supported_by,False,True,False,TN
+174549_0,development,split,middle cabinet,top cartons,supported_by,False,True,False,TN
+174549_0,development,relations,middle cabinet,top cartons,supported_by,False,True,False,TN
+174549_0,development,joint,middle cabinet,top cartons,supported_by,False,True,False,TN
+174549_0,development,baseline,small carton,grey unit,near,True,False,False,FN
+174549_0,development,split,small carton,grey unit,near,True,False,False,FN
+174549_0,development,relations,small carton,grey unit,near,True,False,False,FN
+174549_0,development,joint,small carton,grey unit,near,True,False,False,FN
+174549_0,development,baseline,small carton,grey unit,supported_by,False,False,False,unresolved_negative
+174549_0,development,split,small carton,grey unit,supported_by,False,False,False,unresolved_negative
+174549_0,development,relations,small carton,grey unit,supported_by,False,False,False,unresolved_negative
+174549_0,development,joint,small carton,grey unit,supported_by,False,False,False,unresolved_negative
+174549_0,development,baseline,top cartons,front carton,supported_by,False,True,False,TN
+174549_0,development,split,top cartons,front carton,supported_by,False,True,False,TN
+174549_0,development,relations,top cartons,front carton,supported_by,False,True,False,TN
+174549_0,development,joint,top cartons,front carton,supported_by,False,True,False,TN
+174549_0,development,baseline,top cartons,middle cabinet,above,True,True,False,FN
+174549_0,development,split,top cartons,middle cabinet,above,True,True,False,FN
+174549_0,development,relations,top cartons,middle cabinet,above,True,True,False,FN
+174549_0,development,joint,top cartons,middle cabinet,above,True,True,False,FN
+174549_0,development,baseline,top cartons,middle cabinet,near,True,True,True,TP
+174549_0,development,split,top cartons,middle cabinet,near,True,True,True,TP
+174549_0,development,relations,top cartons,middle cabinet,near,True,True,True,TP
+174549_0,development,joint,top cartons,middle cabinet,near,True,True,True,TP
+174549_0,development,baseline,top cartons,middle cabinet,supported_by,True,True,False,FN
+174549_0,development,split,top cartons,middle cabinet,supported_by,True,True,False,FN
+174549_0,development,relations,top cartons,middle cabinet,supported_by,True,True,False,FN
+174549_0,development,joint,top cartons,middle cabinet,supported_by,True,True,False,FN
+175416_303,confirmation,baseline,back fan,white table,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,split,back fan,white table,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,relations,back fan,white table,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,joint,back fan,white table,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,baseline,laptop,left carton,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,split,laptop,left carton,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,relations,laptop,left carton,supported_by,False,True,False,TN
+175416_303,confirmation,joint,laptop,left carton,supported_by,False,True,False,TN
+175416_303,confirmation,baseline,laptop,white table,above,True,False,False,FN
+175416_303,confirmation,split,laptop,white table,above,True,False,False,FN
+175416_303,confirmation,relations,laptop,white table,above,True,False,False,FN
+175416_303,confirmation,joint,laptop,white table,above,True,True,True,TP
+175416_303,confirmation,baseline,laptop,white table,near,True,False,False,FN
+175416_303,confirmation,split,laptop,white table,near,True,True,True,TP
+175416_303,confirmation,relations,laptop,white table,near,True,False,False,FN
+175416_303,confirmation,joint,laptop,white table,near,True,True,True,TP
+175416_303,confirmation,baseline,laptop,white table,supported_by,True,False,False,FN
+175416_303,confirmation,split,laptop,white table,supported_by,True,False,False,FN
+175416_303,confirmation,relations,laptop,white table,supported_by,True,False,False,FN
+175416_303,confirmation,joint,laptop,white table,supported_by,True,True,True,TP
+175416_303,confirmation,baseline,left carton,white table,near,True,True,True,TP
+175416_303,confirmation,split,left carton,white table,near,True,True,True,TP
+175416_303,confirmation,relations,left carton,white table,near,True,True,True,TP
+175416_303,confirmation,joint,left carton,white table,near,True,True,True,TP
+175416_303,confirmation,baseline,left carton,white table,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,split,left carton,white table,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,relations,left carton,white table,supported_by,False,True,False,TN
+175416_303,confirmation,joint,left carton,white table,supported_by,False,True,False,TN
+175416_303,confirmation,baseline,white table,laptop,above,False,False,False,unresolved_negative
+175416_303,confirmation,split,white table,laptop,above,False,False,False,unresolved_negative
+175416_303,confirmation,relations,white table,laptop,above,False,False,False,unresolved_negative
+175416_303,confirmation,joint,white table,laptop,above,False,True,False,TN
+175416_303,confirmation,baseline,white table,laptop,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,split,white table,laptop,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,relations,white table,laptop,supported_by,False,False,False,unresolved_negative
+175416_303,confirmation,joint,white table,laptop,supported_by,False,True,False,TN
+194304_0,confirmation,baseline,black tall cabinet,small upper carton,above,False,False,False,unresolved_negative
+194304_0,confirmation,split,black tall cabinet,small upper carton,above,False,False,False,unresolved_negative
+194304_0,confirmation,relations,black tall cabinet,small upper carton,above,False,False,False,unresolved_negative
+194304_0,confirmation,joint,black tall cabinet,small upper carton,above,False,False,False,unresolved_negative
+194304_0,confirmation,baseline,left red cabinet,right tool drawers,near,True,False,False,FN
+194304_0,confirmation,split,left red cabinet,right tool drawers,near,True,False,False,FN
+194304_0,confirmation,relations,left red cabinet,right tool drawers,near,True,False,False,FN
+194304_0,confirmation,joint,left red cabinet,right tool drawers,near,True,False,False,FN
+194304_0,confirmation,baseline,left red cabinet,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,split,left red cabinet,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,relations,left red cabinet,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,joint,left red cabinet,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,baseline,right tool drawers,white noticeboard,above,False,False,False,unresolved_negative
+194304_0,confirmation,split,right tool drawers,white noticeboard,above,False,False,False,unresolved_negative
+194304_0,confirmation,relations,right tool drawers,white noticeboard,above,False,False,False,unresolved_negative
+194304_0,confirmation,joint,right tool drawers,white noticeboard,above,False,False,False,unresolved_negative
+194304_0,confirmation,baseline,small upper carton,black tall cabinet,above,True,False,False,FN
+194304_0,confirmation,split,small upper carton,black tall cabinet,above,True,False,False,FN
+194304_0,confirmation,relations,small upper carton,black tall cabinet,above,True,False,False,FN
+194304_0,confirmation,joint,small upper carton,black tall cabinet,above,True,False,False,FN
+194304_0,confirmation,baseline,small upper carton,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,split,small upper carton,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,relations,small upper carton,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,joint,small upper carton,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,baseline,white noticeboard,right tool drawers,above,True,False,False,FN
+194304_0,confirmation,split,white noticeboard,right tool drawers,above,True,False,False,FN
+194304_0,confirmation,relations,white noticeboard,right tool drawers,above,True,False,False,FN
+194304_0,confirmation,joint,white noticeboard,right tool drawers,above,True,False,False,FN
+194304_0,confirmation,baseline,white noticeboard,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,split,white noticeboard,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,relations,white noticeboard,right tool drawers,supported_by,False,False,False,unresolved_negative
+194304_0,confirmation,joint,white noticeboard,right tool drawers,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,baseline,bar table,box,above,False,False,False,unresolved_negative
+203454_0,confirmation,split,bar table,box,above,False,False,False,unresolved_negative
+203454_0,confirmation,relations,bar table,box,above,False,True,False,TN
+203454_0,confirmation,joint,bar table,box,above,False,True,False,TN
+203454_0,confirmation,baseline,bar table,box,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,split,bar table,box,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,relations,bar table,box,supported_by,False,True,False,TN
+203454_0,confirmation,joint,bar table,box,supported_by,False,True,False,TN
+203454_0,confirmation,baseline,box,bar table,above,True,False,False,FN
+203454_0,confirmation,split,box,bar table,above,True,False,False,FN
+203454_0,confirmation,relations,box,bar table,above,True,True,True,TP
+203454_0,confirmation,joint,box,bar table,above,True,True,True,TP
+203454_0,confirmation,baseline,box,bar table,near,True,False,False,FN
+203454_0,confirmation,split,box,bar table,near,True,False,False,FN
+203454_0,confirmation,relations,box,bar table,near,True,True,True,TP
+203454_0,confirmation,joint,box,bar table,near,True,True,True,TP
+203454_0,confirmation,baseline,box,bar table,supported_by,True,False,False,FN
+203454_0,confirmation,split,box,bar table,supported_by,True,False,False,FN
+203454_0,confirmation,relations,box,bar table,supported_by,True,True,True,TP
+203454_0,confirmation,joint,box,bar table,supported_by,True,True,True,TP
+203454_0,confirmation,baseline,box,right stool,above,True,False,False,FN
+203454_0,confirmation,split,box,right stool,above,True,False,False,FN
+203454_0,confirmation,relations,box,right stool,above,True,False,False,FN
+203454_0,confirmation,joint,box,right stool,above,True,False,False,FN
+203454_0,confirmation,baseline,box,right stool,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,split,box,right stool,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,relations,box,right stool,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,joint,box,right stool,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,baseline,left display cabinet,right stool,near,False,False,False,unresolved_negative
+203454_0,confirmation,split,left display cabinet,right stool,near,False,False,False,unresolved_negative
+203454_0,confirmation,relations,left display cabinet,right stool,near,False,False,False,unresolved_negative
+203454_0,confirmation,joint,left display cabinet,right stool,near,False,False,False,unresolved_negative
+203454_0,confirmation,baseline,left display cabinet,right stool,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,split,left display cabinet,right stool,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,relations,left display cabinet,right stool,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,joint,left display cabinet,right stool,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,baseline,left display cabinet,white low cabinet,near,True,False,False,FN
+203454_0,confirmation,split,left display cabinet,white low cabinet,near,True,False,False,FN
+203454_0,confirmation,relations,left display cabinet,white low cabinet,near,True,False,False,FN
+203454_0,confirmation,joint,left display cabinet,white low cabinet,near,True,False,False,FN
+203454_0,confirmation,baseline,left display cabinet,white low cabinet,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,split,left display cabinet,white low cabinet,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,relations,left display cabinet,white low cabinet,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,joint,left display cabinet,white low cabinet,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,baseline,right stool,bar table,near,True,False,False,FN
+203454_0,confirmation,split,right stool,bar table,near,True,False,False,FN
+203454_0,confirmation,relations,right stool,bar table,near,True,False,False,FN
+203454_0,confirmation,joint,right stool,bar table,near,True,False,False,FN
+203454_0,confirmation,baseline,right stool,bar table,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,split,right stool,bar table,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,relations,right stool,bar table,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,joint,right stool,bar table,supported_by,False,False,False,unresolved_negative
+203454_0,confirmation,baseline,right stool,box,above,False,False,False,unresolved_negative
+203454_0,confirmation,split,right stool,box,above,False,False,False,unresolved_negative
+203454_0,confirmation,relations,right stool,box,above,False,False,False,unresolved_negative
+203454_0,confirmation,joint,right stool,box,above,False,False,False,unresolved_negative
+202400_0,confirmation,baseline,armchair,monitor desk,near,True,False,False,FN
+202400_0,confirmation,split,armchair,monitor desk,near,True,False,False,FN
+202400_0,confirmation,relations,armchair,monitor desk,near,True,False,False,FN
+202400_0,confirmation,joint,armchair,monitor desk,near,True,False,False,FN
+202400_0,confirmation,baseline,armchair,monitor desk,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,split,armchair,monitor desk,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,relations,armchair,monitor desk,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,joint,armchair,monitor desk,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,baseline,back monitor,monitor desk,above,True,False,False,FN
+202400_0,confirmation,split,back monitor,monitor desk,above,True,False,False,FN
+202400_0,confirmation,relations,back monitor,monitor desk,above,True,False,False,FN
+202400_0,confirmation,joint,back monitor,monitor desk,above,True,False,False,FN
+202400_0,confirmation,baseline,back monitor,monitor desk,near,True,False,False,FN
+202400_0,confirmation,split,back monitor,monitor desk,near,True,False,False,FN
+202400_0,confirmation,relations,back monitor,monitor desk,near,True,False,False,FN
+202400_0,confirmation,joint,back monitor,monitor desk,near,True,False,False,FN
+202400_0,confirmation,baseline,back monitor,monitor desk,supported_by,True,False,False,FN
+202400_0,confirmation,split,back monitor,monitor desk,supported_by,True,False,False,FN
+202400_0,confirmation,relations,back monitor,monitor desk,supported_by,True,False,False,FN
+202400_0,confirmation,joint,back monitor,monitor desk,supported_by,True,False,False,FN
+202400_0,confirmation,baseline,glass partition,back monitor,near,False,False,False,unresolved_negative
+202400_0,confirmation,split,glass partition,back monitor,near,False,False,False,unresolved_negative
+202400_0,confirmation,relations,glass partition,back monitor,near,False,False,False,unresolved_negative
+202400_0,confirmation,joint,glass partition,back monitor,near,False,False,False,unresolved_negative
+202400_0,confirmation,baseline,glass partition,back monitor,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,split,glass partition,back monitor,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,relations,glass partition,back monitor,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,joint,glass partition,back monitor,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,baseline,monitor desk,back monitor,above,False,False,False,unresolved_negative
+202400_0,confirmation,split,monitor desk,back monitor,above,False,False,False,unresolved_negative
+202400_0,confirmation,relations,monitor desk,back monitor,above,False,False,False,unresolved_negative
+202400_0,confirmation,joint,monitor desk,back monitor,above,False,False,False,unresolved_negative
+202400_0,confirmation,baseline,monitor desk,back monitor,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,split,monitor desk,back monitor,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,relations,monitor desk,back monitor,supported_by,False,False,False,unresolved_negative
+202400_0,confirmation,joint,monitor desk,back monitor,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,baseline,black storage rack,upper brown carton,above,False,False,False,unresolved_negative
+180503_185,supplement,split,black storage rack,upper brown carton,above,False,False,False,unresolved_negative
+180503_185,supplement,relations,black storage rack,upper brown carton,above,False,False,False,unresolved_negative
+180503_185,supplement,joint,black storage rack,upper brown carton,above,False,False,False,unresolved_negative
+180503_185,supplement,baseline,black storage rack,upper brown carton,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,split,black storage rack,upper brown carton,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,relations,black storage rack,upper brown carton,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,joint,black storage rack,upper brown carton,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,baseline,front office chair,black storage rack,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,split,front office chair,black storage rack,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,relations,front office chair,black storage rack,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,joint,front office chair,black storage rack,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,baseline,upper brown carton,black storage rack,above,True,False,False,FN
+180503_185,supplement,split,upper brown carton,black storage rack,above,True,False,False,FN
+180503_185,supplement,relations,upper brown carton,black storage rack,above,True,False,False,FN
+180503_185,supplement,joint,upper brown carton,black storage rack,above,True,False,False,FN
+180503_185,supplement,baseline,upper brown carton,black storage rack,near,True,False,False,FN
+180503_185,supplement,split,upper brown carton,black storage rack,near,True,False,False,FN
+180503_185,supplement,relations,upper brown carton,black storage rack,near,True,False,False,FN
+180503_185,supplement,joint,upper brown carton,black storage rack,near,True,False,False,FN
+180503_185,supplement,baseline,upper brown carton,black storage rack,supported_by,True,False,False,FN
+180503_185,supplement,split,upper brown carton,black storage rack,supported_by,True,False,False,FN
+180503_185,supplement,relations,upper brown carton,black storage rack,supported_by,True,False,False,FN
+180503_185,supplement,joint,upper brown carton,black storage rack,supported_by,True,False,False,FN
+180503_185,supplement,baseline,upper brown carton,front office chair,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,split,upper brown carton,front office chair,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,relations,upper brown carton,front office chair,supported_by,False,False,False,unresolved_negative
+180503_185,supplement,joint,upper brown carton,front office chair,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,baseline,bar table,right carton,above,False,False,False,unresolved_negative
+205249_0,supplement,split,bar table,right carton,above,False,False,False,unresolved_negative
+205249_0,supplement,relations,bar table,right carton,above,False,False,False,unresolved_negative
+205249_0,supplement,joint,bar table,right carton,above,False,False,False,unresolved_negative
+205249_0,supplement,baseline,bar table,right carton,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,split,bar table,right carton,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,relations,bar table,right carton,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,joint,bar table,right carton,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,baseline,near right stool,bar table,near,True,False,False,FN
+205249_0,supplement,split,near right stool,bar table,near,True,False,False,FN
+205249_0,supplement,relations,near right stool,bar table,near,True,False,False,FN
+205249_0,supplement,joint,near right stool,bar table,near,True,False,False,FN
+205249_0,supplement,baseline,near right stool,bar table,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,split,near right stool,bar table,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,relations,near right stool,bar table,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,joint,near right stool,bar table,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,baseline,right carton,bar table,above,True,False,False,FN
+205249_0,supplement,split,right carton,bar table,above,True,False,False,FN
+205249_0,supplement,relations,right carton,bar table,above,True,False,False,FN
+205249_0,supplement,joint,right carton,bar table,above,True,False,False,FN
+205249_0,supplement,baseline,right carton,bar table,near,True,False,False,FN
+205249_0,supplement,split,right carton,bar table,near,True,False,False,FN
+205249_0,supplement,relations,right carton,bar table,near,True,False,False,FN
+205249_0,supplement,joint,right carton,bar table,near,True,False,False,FN
+205249_0,supplement,baseline,right carton,bar table,supported_by,True,False,False,FN
+205249_0,supplement,split,right carton,bar table,supported_by,True,False,False,FN
+205249_0,supplement,relations,right carton,bar table,supported_by,True,False,False,FN
+205249_0,supplement,joint,right carton,bar table,supported_by,True,False,False,FN
+205249_0,supplement,baseline,white tower fan,right carton,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,split,white tower fan,right carton,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,relations,white tower fan,right carton,supported_by,False,False,False,unresolved_negative
+205249_0,supplement,joint,white tower fan,right carton,supported_by,False,False,False,unresolved_negative

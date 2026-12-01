@@ -31,7 +31,7 @@ def floor_up(xyz, semantic, classes, poses):
             best = selected
     share = float(best.mean())
     audit = {"source": "measured_floor_and_estimated_cameras", "floor_inlier_share": share}
-    if share < .55:
+    if share < .20:
         return None, audit
     inliers = points[best]
     center = inliers.mean(axis=0)
@@ -41,6 +41,14 @@ def floor_up(xyz, semantic, classes, poses):
     audit.update(camera_above_share=camera_above, secondary_floor_spread_m=float(values[1] / np.sqrt(len(inliers))))
     if camera_above < .8 or audit["secondary_floor_spread_m"] < .18:
         return None, audit
+    if share < .55:
+        camera_up = -cameras[:, :3, 1]
+        view_agreement = float(np.mean(camera_up @ up >= .8))
+        floor_cells = np.unique(np.floor(((inliers - center) @ axes[:2].T) / .25), axis=0)
+        audit.update(camera_up_agreement=view_agreement, occupied_floor_patches=len(floor_cells))
+        if view_agreement < .8 or camera_above < .9 or audit["secondary_floor_spread_m"] < .35 or len(floor_cells) < 20:
+            return None, audit
+        audit["source"] = "distributed_floor_patches_and_camera_orientation"
     return up, audit
 
 

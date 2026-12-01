@@ -79,7 +79,8 @@ class PublishedScene:
             if paths["map"].resolve() != self.session / "map_labeled.ply" or paths["classes"].resolve() != self.session / "classes.json":
                 raise ValueError("Graph source differs from the displayed map")
             sources = {**paths, "observed_names": self.session / "grounded_names.json",
-                       "observed_poses": self.session / "observations/primary_trajectory.json"}
+                       "observed_poses": self.session / "observations/primary_trajectory.json",
+                       "graph_regions": self.session / "observations/graph_regions.npz"}
             key = (context, None if up is None else tuple(up), bundle["input_sha256"],
                    {k: fingerprint(p) if p.is_file() else None for k, p in sources.items()})
             if key != self.graph_key:
