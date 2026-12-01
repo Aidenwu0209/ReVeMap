@@ -104,6 +104,7 @@ def write_default(
     supporting_scene_objects=None,
     interior_policy="off",
     public_gap_policy="fill-unnamed",
+    public_instance_policy="off",
 ):
     overlay, display_classes, stats = repair(
         original,
@@ -266,6 +267,20 @@ def write_default(
         stats["changed"] = int(np.count_nonzero(overlay["label_id"] != base["semantic_id"][overlay["index"]]))
     elif public_gap_policy != "off":
         raise ValueError("Unknown public gap policy")
+    if public_instance_policy in ("connected-mask-owners", "unassigned-mask-owners"):
+        from link_registered_instances import reassign_existing_instance_ids
+
+        linked, info = reassign_existing_instance_ids(
+            output, original, display_classes, native_classes, sensor=sensor,
+            trajectory=trajectory, primary=primary, secondary=secondary,
+            mask_dir=mask_dir, native_index=native_index,
+            connected_only=public_instance_policy == "connected-mask-owners",
+        )
+        output["instance_id"][linked["index"]] = linked["instance_id"]
+        overlay = combine_layers(base, overlay, linked)
+        stats["public_instance_ownership"] = info
+    elif public_instance_policy != "off":
+        raise ValueError("Unknown public instance policy")
     # Split only after the last public label update. The following PLY, overlay,
     # panoptic writer and downstream graph then use the same final ownership.
     bank = supporting_scene_objects or scene_objects
