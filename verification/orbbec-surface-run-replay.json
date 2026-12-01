@@ -1,0 +1,140 @@
+{
+  "examples": [
+    {
+      "example": "gui808",
+      "source_kind": "gui_session",
+      "source_recording": "scan_20260924_175726_41844f",
+      "frames": 808,
+      "verified_rgbd_files": 1616,
+      "map_source": "completed_semantic_map",
+      "source_root_untouched_receipts_verified": 8,
+      "mesh_reintegrated": false,
+      "source_vertices": 439971,
+      "retained_vertices": 437577,
+      "source_map_points": 430870,
+      "retained_map_points": 428824,
+      "original_point_fields": [
+        "x",
+        "y",
+        "z",
+        "red",
+        "green",
+        "blue",
+        "semantic_id",
+        "instance_id",
+        "confidence",
+        "naming_support"
+      ],
+      "retained_fields_exact": true,
+      "vocabulary_copied_exactly": true,
+      "result_in_separate_directory": true,
+      "output_sha256": {
+        "classes.json": "3716e36ab4688ed8d2e426c2f8835b0c79810cdc8c7021428efdd05a08aa4689",
+        "keep.npz": "f6ff70d99d5f3745f1ff9181a8c00a339e18aa16add3e60c42fc5667f9d4add2",
+        "map_labeled.ply": "2293b50ba5ecfe5a74583d6defbe2891b93777add06db7c0385f40ca1902db88",
+        "mesh.ply": "e7570825fc9d54477cf3e22e528b55029d4cfc70d821f4cd33fcaee502b9ac5c"
+      }
+    },
+    {
+      "example": "legacy80",
+      "source_kind": "gui_session",
+      "source_recording": "scan_20260923_120309_8475fb",
+      "frames": 80,
+      "verified_rgbd_files": 160,
+      "map_source": "fusion_cloud",
+      "source_root_untouched_receipts_verified": 6,
+      "mesh_reintegrated": true,
+      "source_vertices": 86823,
+      "retained_vertices": 86823,
+      "source_map_points": 82408,
+      "retained_map_points": 82408,
+      "original_point_fields": [
+        "x",
+        "y",
+        "z",
+        "nx",
+        "ny",
+        "nz",
+        "red",
+        "green",
+        "blue"
+      ],
+      "retained_fields_exact": true,
+      "vocabulary_copied_exactly": false,
+      "result_in_separate_directory": true,
+      "output_sha256": {
+        "keep.npz": "0215229a5f1c8c7e5c9eb0db65ad68d94a7863f020635dd46d204017d222c654",
+        "map_labeled.ply": "0a9ef18de5512825784ec13eb85f57d7834f7155927d30a8d04686a2c937ef96",
+        "mesh.ply": "5d35babc7a9167c433c57b45816a39d183ae46d32b2f09b12bbd0a5dfea59e3b"
+      }
+    },
+    {
+      "example": "ordinary404",
+      "source_kind": "run_rgbd",
+      "source_recording": "20261016_174549_left_of_second_floor_566efd20",
+      "frames": 404,
+      "verified_rgbd_files": 808,
+      "map_source": "fusion_cloud",
+      "source_root_untouched_receipts_verified": 4,
+      "mesh_reintegrated": false,
+      "source_vertices": 622155,
+      "retained_vertices": 621721,
+      "source_map_points": 616377,
+      "retained_map_points": 616018,
+      "original_point_fields": [
+        "x",
+        "y",
+        "z",
+        "nx",
+        "ny",
+        "nz",
+        "red",
+        "green",
+        "blue"
+      ],
+      "retained_fields_exact": true,
+      "vocabulary_copied_exactly": false,
+      "result_in_separate_directory": true,
+      "output_sha256": {
+        "keep.npz": "977471bd7c387fd03ea37ab0f73b192a6c6050e9fa4edec3a2590fd8e15420e4",
+        "map_labeled.ply": "435db647692fbe7e633abf721ce6bf291c92ef4959b3097134c282508bd8b34a",
+        "mesh.ply": "3de4b1ead5123256a2f296af752ee29831772364375ab4cd1283f0f17d02769d"
+      }
+    },
+    {
+      "example": "pipeline404",
+      "source_kind": "semantic_pipeline",
+      "source_recording": "20261016_174549_left_of_second_floor_566efd20",
+      "frames": 404,
+      "verified_rgbd_files": 808,
+      "map_source": "completed_semantic_map",
+      "source_root_untouched_receipts_verified": 8,
+      "mesh_reintegrated": false,
+      "source_vertices": 622155,
+      "retained_vertices": 621721,
+      "source_map_points": 673430,
+      "retained_map_points": 672247,
+      "original_point_fields": [
+        "x",
+        "y",
+        "z",
+        "red",
+        "green",
+        "blue",
+        "semantic_id",
+        "instance_id",
+        "confidence",
+        "naming_support"
+      ],
+      "retained_fields_exact": true,
+      "vocabulary_copied_exactly": true,
+      "result_in_separate_directory": true,
+      "output_sha256": {
+        "classes.json": "3716e36ab4688ed8d2e426c2f8835b0c79810cdc8c7021428efdd05a08aa4689",
+        "keep.npz": "71ee6e5aa6f2a113c8ab3b546bb2716992d46c59b237f1d0f611114919d4fc4c",
+        "map_labeled.ply": "1ee3e9a3c25cc3b00cb3356f8c4af202770230ccd3fc5531ffb42adefb445668",
+        "mesh.ply": "3de4b1ead5123256a2f296af752ee29831772364375ab4cd1283f0f17d02769d"
+      }
+    }
+  ]
+}

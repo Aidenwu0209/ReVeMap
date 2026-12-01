@@ -2,6 +2,29 @@
 
 The optional CPU command integrates a complete estimated trajectory and registered RGB-D stream at 2 cm voxel size, 8 cm TSDF truncation and a 4.5 m depth limit. It then checks the reconstructed surface against the measured depth images. Install the project's `geometry` extra for Open3D.
 
+## Use a completed mapping run or GUI session
+
+Pass the original `run-rgbd --output` directory, a completed semantic pipeline directory, or the GUI session directory containing `session.json`. Give the filtered result a new directory outside the input run.
+
+```bash
+revemap filter-rgbd-surface --run "$FINISHED_RUN" --output "$FILTERED_OUTPUT"
+```
+
+For a GUI session, `--session "$FINISHED_SESSION"` is an alias for `--run`. The command selects the session's completed attempt. It checks the recorded sequence, camera convention, frame timestamps, manifest and trajectory hashes, mesh and point-map hashes, and completion receipts. When the recording includes an `INPUTS.json` inventory, it checks every original color and depth file against the inventory. These files must still be accessible at the paths recorded in the RGB-D manifest.
+
+A completed geometry run supplies its verified RGB point cloud. A completed semantic pipeline with bound artifacts supplies its final labeled point map and copies its class vocabulary alongside the result. An older run with no stored mesh can reconstruct one from its original frames and recorded TSDF parameters. A legacy result with no independently bound semantic map supplies its verified RGB fusion cloud. The receipt identifies the selected inputs under `source_run`.
+
+The directory-only command completed on four existing outputs. All retained point records matched the corresponding original rows across every vertex field. Both semantic vocabularies matched their source files byte for byte. [Verification receipts and output hashes](orbbec-surface-run-replay.json)
+
+| Actual input | Frames | Source image hashes checked | Surface used | Retained mesh vertices | Retained point-map rows |
+|---|---:|---:|---|---:|---:|
+| Ordinary `run-rgbd` output | 404 | 808 | Existing TSDF | 621,721 | 616,018 |
+| Complete semantic pipeline, same recording | 404 | 808 | Published TSDF | 621,721 | 672,247 |
+| GUI session with a selected processing attempt | 808 | 1,616 | Published TSDF | 437,577 | 428,824 |
+| Earlier GUI session | 80 | 160 | Reintegrated from the recorded inputs | 86,823 | 82,408 |
+
+## Supply custom inputs
+
 ```bash
 revemap filter-rgbd-surface \
   --manifest "$RGBD_MANIFEST" --trajectory "$ESTIMATED_TRAJECTORY" \

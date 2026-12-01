@@ -79,8 +79,20 @@ def add_command(commands):
         "filter-rgbd-surface",
         help="verify reconstructed surfaces against registered RGB-D views",
     )
-    for name in ("manifest", "trajectory", "output"):
-        parser.add_argument("--" + name, type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--run",
+        "--session",
+        type=Path,
+        help="completed run-rgbd folder, semantic pipeline or GUI session",
+    )
+    source.add_argument(
+        "--manifest", type=Path, help="registered RGB-D manifest for explicit inputs"
+    )
+    parser.add_argument(
+        "--trajectory", type=Path, help="estimated trajectory for explicit inputs"
+    )
+    parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--mesh",
         type=Path,
@@ -106,9 +118,26 @@ def run_command(args):
 
     if args.output.exists():
         raise FileExistsError(args.output)
+    binding = None
+    if args.run:
+        from reconstruction.surface_run import resolve_run
+
+        if any((args.trajectory, args.mesh, args.map, args.frame_ids)):
+            raise ValueError(
+                "--run determines the trajectory, surfaces and fusion frames"
+            )
+        if args.output.resolve().is_relative_to(args.run.resolve()):
+            raise ValueError(
+                "Choose an output directory outside the completed source run"
+            )
+        args.manifest, args.trajectory, args.mesh, args.map, binding = resolve_run(
+            args.run
+        )
+    elif not args.trajectory:
+        raise ValueError("--manifest also requires --trajectory")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.mesh:
-        return _filter_output(args, args.mesh, args.map, None)
+        return _filter_output(args, args.mesh, args.map, None, binding)
     with TemporaryDirectory(dir=args.output.parent) as tmp:
         selected = (
             tuple(json.loads(args.frame_ids.read_text())) if args.frame_ids else None
@@ -119,6 +148,7 @@ def run_command(args):
                 args.trajectory,
                 Path(tmp) / "fusion",
                 selected,
+                **(binding["fusion_parameters"] if binding else {}),
             )
         )
         info = {
@@ -137,10 +167,11 @@ def run_command(args):
             Path(reconstruction["mesh"]),
             args.map or Path(reconstruction["cloud"]),
             info,
+            binding,
         )
 
 
-def _filter_output(args, mesh_path, cloud_path, refusion):
+def _filter_output(args, mesh_path, cloud_path, refusion, binding):
     import json
     from pathlib import Path
     from tempfile import TemporaryDirectory
@@ -157,8 +188,11 @@ def _filter_output(args, mesh_path, cloud_path, refusion):
 
     manifest = load_manifest(args.manifest)
     poses, payload = load_trajectory(args.trajectory)
-    if payload.get("gt_at_inference") is not False:
-        raise ValueError("Expected an estimated trajectory")
+    if (
+        payload.get("gt_at_inference") is not False
+        or payload.get("sequence_id") != manifest.sequence_id
+    ):
+        raise ValueError("Expected an estimated trajectory for the same RGB-D sequence")
     frames = bind_manifest_trajectory(manifest, poses, allow_manifest_superset=True)
     if args.frame_ids:
         ids = json.loads(args.frame_ids.read_text())
@@ -213,7 +247,18 @@ def _filter_output(args, mesh_path, cloud_path, refusion):
             "trajectory": args.trajectory,
             "frame_ids": args.frame_ids,
         }
+        if binding and binding["classes"]:
+            from shutil import copyfile
+
+            classes = Path(binding["classes"])
+            copyfile(classes, output / "classes.json")
+            paths["classes"] = classes
         inputs = {k: sha256_file(v) for k, v in paths.items() if v}
+        if (
+            "classes" in inputs
+            and sha256_file(output / "classes.json") != inputs["classes"]
+        ):
+            raise ValueError("Class vocabulary changed during filtering")
         receipt = {
             "inputs": inputs,
             "GT_used": False,
@@ -228,6 +273,11 @@ def _filter_output(args, mesh_path, cloud_path, refusion):
         }
         if refusion:
             receipt["refusion"] = refusion
+        if binding:
+            from reconstruction.surface_run import verify_run
+
+            verify_run(binding, inputs)
+            receipt["source_run"] = binding
         (output / "result.json").write_text(
             json.dumps(receipt, indent=2, allow_nan=False)
         )
