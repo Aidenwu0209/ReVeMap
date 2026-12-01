@@ -138,7 +138,7 @@
       for(const item of result.objects){
         const p=document.createElement('p'), box=item.last_seen.bbox_xyxy;
         const visibility=item.visibility==='visible_now'?T('当前帧观测','Observed in this frame'):T('历史观测','Last seen');
-        p.textContent='#'+item.track_id+' · '+visibility+' · '+T('帧 ','frame ')+item.last_seen.frame_id+' · '+T('图像框 ','RGB box ')+box.join(', ');
+        p.textContent=T('观测轨迹 #','Observation track #')+item.track_id+' · '+visibility+' · '+T('帧 ','frame ')+item.last_seen.frame_id+' · '+T('图像框 ','RGB box ')+box.join(', ');
         if(item.visibility==='last_seen'){
           const reasons={
             outside_view:T('旧位置投影在画面外','Previous position projects outside the view'),
@@ -166,7 +166,12 @@
             const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);ctx.strokeStyle='#ffcc41';
             ctx.lineWidth=Math.max(2,canvas.width/320);ctx.strokeRect(box[0],box[1],box[2]-box[0],box[3]-box[1]);canvas.hidden=false;
           };
-          image.src=source()+'/api/memory-image?'+imageArgs;el('memoryOutput').appendChild(canvas);
+          const details=document.createElement('details'),summary=document.createElement('summary');
+          summary.textContent=T('查看原始观察','View original observation')+' · '+T('帧 ','frame ')+item.last_seen.frame_id;
+          details.append(summary,canvas);el('memoryOutput').appendChild(details);
+          const url=source()+'/api/memory-image?'+imageArgs;
+          details.ontoggle=()=>{if(details.open&&!image.hasAttribute('src'))image.src=url;};
+          details.open=result.objects.length===1;
         }
       }
     }catch(error){if(memoryRequest===request)el('memoryOutput').textContent=error.message;}
