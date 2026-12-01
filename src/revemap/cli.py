@@ -39,6 +39,8 @@ def main():
     add_scene_commands(commands)
     from .demo import add_command as add_demo_command
     add_demo_command(commands)
+    from reconstruction.surface_visibility import add_command as add_visibility_command
+    add_visibility_command(commands)
     commands.add_parser("evaluate-semantic", help="evaluate a completed artifact; use evaluate-semantic --help")
     commands.add_parser("export-scannet-evaluation", help="export inputs for external CD/PQ scripts; use export-scannet-evaluation --help")
     commands.add_parser("review", help="browse published open-vocabulary maps on CPU")

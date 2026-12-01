@@ -29,6 +29,29 @@ def digest(path):
     return h.hexdigest()
 
 
+def refresh_trajectory_hashes(data):
+    """Seal both the corrected rounded camera matrices and the full JSON payload."""
+
+    def encode(value):
+        return hashlib.sha256(
+            json.dumps(
+                value, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode()
+        ).hexdigest()
+
+    stable = [
+        {
+            "frame_id": row["frame_id"],
+            "timestamp_us": row["timestamp_us"],
+            "T_world_camera_m_q1e7": np.round(row["T_world_camera_m"], 7).tolist(),
+        }
+        for row in data["poses"]
+    ]
+    data.pop("payload_sha256", None)
+    data["stable_pose_sha256_q1e7"] = encode(stable)
+    data["payload_sha256"] = encode(data)
+
+
 def run(args):
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -131,15 +154,10 @@ def run(args):
                 full = full_frame_poses(poses, node_ids, solved, 0.6)
                 for row in valid:
                     row["T_world_camera_m"] = full[row["frame_id"]].ravel().tolist()
-                data.pop("payload_sha256", None)
                 data.setdefault("metadata", {}).update(
                     estimated_loop_fraction=0.6, gt_consumed=False
                 )
-                data["payload_sha256"] = hashlib.sha256(
-                    json.dumps(
-                        data, sort_keys=True, separators=(",", ":"), allow_nan=False
-                    ).encode()
-                ).hexdigest()
+                refresh_trajectory_hashes(data)
                 trajectory = result / "trajectory.json"
                 trajectory.write_text(json.dumps(data, allow_nan=False))
                 info["corrected_trajectory_sha256"] = digest(trajectory)
