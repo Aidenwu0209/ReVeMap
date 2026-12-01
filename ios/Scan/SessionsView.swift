@@ -83,19 +83,23 @@ final class SessionsStore: ObservableObject {
             return
         }
         let requestHost = host
+        listRevision += 1
         let revision = listRevision
-        guard let url = URL(string: "http://\(requestHost):8765/api/sessions") else { return }
+        guard let url = URL(string: "http://\(requestHost):8765/api/sessions") else {
+            errorText = L10n.t("工作站地址无效", "Invalid workstation address")
+            return
+        }
         do {
             let (data, response) = try await network.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData))
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             let decoded = try JSONDecoder().decode(SessionsResponse.self, from: data)
-            guard host == requestHost, revision == listRevision else { return }
+            guard !Task.isCancelled, host == requestHost, revision == listRevision else { return }
             sessions = decoded.sessions
             current = decoded.current
             errorText = nil
             hasLoaded = true
         } catch {
-            guard host == requestHost, revision == listRevision else { return }
+            guard !Task.isCancelled, host == requestHost, revision == listRevision else { return }
             errorText = L10n.t("无法连接工作站：", "Cannot reach workstation: ") + error.localizedDescription
         }
     }
@@ -171,6 +175,7 @@ final class SessionsStore: ObservableObject {
 struct WebPage: UIViewRepresentable {
     let url: URL
     var language: String = "zh"
+    var reloadRevision = 0
     var isFullscreen = false
     var selection: CloudObject? = nil
     var isolated = false
@@ -179,6 +184,7 @@ struct WebPage: UIViewRepresentable {
     var airGrab: AirGrabController? = nil
     var onAirGrab: (Int) -> Void = { _ in }
     var onObjectsReady: (Bool) -> Void = { _ in }
+    var onPageError: (String?) -> Void = { _ in }
     var onExportRequest: (URL) -> Void = { _ in }
     var onToggleFullscreen: () -> Void = {}
 
@@ -213,7 +219,8 @@ struct WebPage: UIViewRepresentable {
     }
 
     @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
-        private var loadedPage: String?
+        private var requestedPage: ViewerLoadRequest?
+        private var navigation: WKNavigation?
         private var language = "zh"
         private var fullscreen = false
         private var selection: CloudObject?
@@ -225,6 +232,7 @@ struct WebPage: UIViewRepresentable {
         private var lastSettings: Data?
         private var onAirGrab: (Int) -> Void = { _ in }
         private var onObjectsReady: (Bool) -> Void = { _ in }
+        private var onPageError: (String?) -> Void = { _ in }
         private var onExportRequest: (URL) -> Void = { _ in }
         private var onToggleFullscreen: () -> Void = {}
 
@@ -238,6 +246,7 @@ struct WebPage: UIViewRepresentable {
             onToggleFullscreen = page.onToggleFullscreen
             onAirGrab = page.onAirGrab
             onObjectsReady = page.onObjectsReady
+            onPageError = page.onPageError
             onExportRequest = page.onExportRequest
             if airGrab !== page.airGrab {
                 airSubscription?.cancel()
@@ -248,12 +257,11 @@ struct WebPage: UIViewRepresentable {
                     view.evaluateJavaScript("window.scanViewer?.hand(\(json))", completionHandler: nil)
                 }
             }
-            var identity = URLComponents(url: page.url, resolvingAgainstBaseURL: false)
-            identity?.queryItems?.removeAll { $0.name == "lang" }
-            if loadedPage != identity?.string {
-                loadedPage = identity?.string
+            let request = ViewerLoadRequest(url: page.url, revision: page.reloadRevision)
+            if requestedPage != request {
+                requestedPage = request
                 lastSettings = nil
-                view.load(URLRequest(url: page.url))
+                navigation = view.load(URLRequest(url: page.url, cachePolicy: .reloadIgnoringLocalCacheData))
             } else {
                 synchronize(view)
             }
@@ -280,8 +288,39 @@ struct WebPage: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard self.navigation === navigation else { return }
+            onPageError(nil)
             lastSettings = nil
             synchronize(webView)
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            reportFailure(navigation, error)
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            reportFailure(navigation, error)
+        }
+
+        private func reportFailure(_ failed: WKNavigation?, _ error: Error) {
+            let failure = error as NSError
+            guard navigation === failed, !(failure.domain == NSURLErrorDomain && failure.code == NSURLErrorCancelled) else { return }
+            airGrab?.stop()
+            onObjectsReady(false)
+            onPageError(error.localizedDescription)
+        }
+
+        func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            if navigationResponse.isForMainFrame, let http = navigationResponse.response as? HTTPURLResponse,
+               http.statusCode >= 400 {
+                decisionHandler(.cancel)
+                airGrab?.stop()
+                onObjectsReady(false)
+                onPageError("HTTP \(http.statusCode)")
+                return
+            }
+            decisionHandler(.allow)
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
@@ -300,7 +339,7 @@ struct WebPage: UIViewRepresentable {
             airGrab?.stop()
             onObjectsReady(false)
             lastSettings = nil
-            webView.reload()
+            navigation = webView.reload()
         }
 
         func detachHandTracking() { airSubscription?.cancel(); airSubscription = nil }
@@ -330,6 +369,7 @@ struct SessionsView: View {
     @AppStorage("appLang") private var lang = "zh"
     @AppStorage("receiverHost") private var receiverHost = ""
     @StateObject private var store = SessionsStore()
+    @Environment(\.scanRecordsVisible) private var recordsVisible
 
     var body: some View {
         NavigationStack {
@@ -371,6 +411,9 @@ struct SessionsView: View {
                             }
                             .padding(.horizontal, 18)
                             .padding(.vertical, 8)
+                            if let error = store.errorText {
+                                Text(error).font(.footnote).foregroundStyle(.red)
+                            }
                             List {
                                 ForEach(store.sessions) { record in
                                 NavigationLink {
@@ -433,18 +476,15 @@ struct SessionsView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .task {
+        .task(id: recordsVisible) {
+            guard recordsVisible else { return }
             store.host = receiverHost.trimmingCharacters(in: .whitespacesAndNewlines)
-            await store.load()
-        }
-        .refreshable { await store.load() }
-        .task {
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                guard !Task.isCancelled else { break }
                 await store.load()
+                do { try await Task.sleep(nanoseconds: 3_000_000_000) } catch { return }
             }
         }
+        .refreshable { await store.load() }
     }
 
     private func sessionRow(_ record: SessionRecord) -> some View {
@@ -476,96 +516,6 @@ struct SessionsView: View {
 
 // MARK: - Session detail (native)
 
-struct StageTiming: Codable, Identifiable {
-    let stage: String
-    let seconds: Double
-    var id: String { stage }
-}
-
-struct DetailCapture: Codable {
-    let frames: Int?
-    let elapsed_s: Double?
-    let valid_depth_fraction: Double?
-    let fps: Double?
-    let rejected_pairs: Int?
-}
-
-struct DetailMapping: Codable {
-    let stages: [StageTiming]?
-    let status: String?
-}
-
-struct DetailCloud: Codable {
-    let points: Int?
-}
-
-enum FuzzyValue: Codable {
-    case string(String)
-    case bool(Bool)
-    init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        if let value = try? container.decode(Bool.self) {
-            self = .bool(value)
-        } else {
-            self = .string(try container.decode(String.self))
-        }
-    }
-    var stringValue: String? {
-        if case .string(let value) = self { return value }
-        return nil
-    }
-}
-
-struct TimelineEntry: Codable, Identifiable {
-    let stage: String
-    let seconds: Double
-    var id: String { stage }
-}
-
-struct DetailStatus: Codable {
-    let status: String
-    let mode: String?
-    let options: [String: FuzzyValue]?
-    let capture: DetailCapture?
-    let mapping: DetailMapping?
-    let cloud: DetailCloud?
-    let view: String?
-    let timeline: [TimelineEntry]?
-}
-
-struct InstanceRow: Codable, Identifiable {
-    let instance_id: Int
-    let semantic_name: String
-    let vlm_name: String?
-    let point_count: Int
-    var id: Int { instance_id }
-}
-
-struct CloudObject: Codable, Identifiable, Equatable {
-    let kind: String
-    let label_id: Int
-    let semantic_id: Int
-    let semantic_name: String
-    let vlm_name: String?
-    let point_count: Int
-    let size_m: [Double]
-    var id: String { "\(kind)-\(label_id)" }
-    var title: String {
-        let name = (vlm_name?.isEmpty == false && vlm_name != "unknown") ? vlm_name! : semantic_name
-        let localized = L10n.semanticName(name)
-        return kind == "instance" ? "\(localized) · #\(label_id)" : localized
-    }
-    var dimensions: String { size_m.map { String(format: "%.2f", $0) }.joined(separator: " × ") + " m" }
-}
-
-struct ObjectCatalog: Codable {
-    let revision: String
-    let points: Int
-    let rgb_available: Bool
-    let classes: [CloudObject]
-    let instances: [CloudObject]
-}
-
 private struct ObjectShareFile: Identifiable {
     let url: URL
     var id: URL { url }
@@ -579,80 +529,11 @@ private struct ObjectShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
-@MainActor
-final class SessionDetailStore: ObservableObject {
-    @Published var status: DetailStatus?
-    @Published var instances: [InstanceRow] = []
-    @Published var objects: ObjectCatalog?
-    @Published var objectError: String?
-    @Published var viewMode = "semantic_id"
-    @Published var busy = false
-    @Published var errorText: String?
-    var host = ""
-    var recordID = ""
-    private var token: String?
-
-    func load() async {
-        guard let url = URL(string: "http://\(host):8765/s/\(recordID)/api/status") else { return }
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let decoded = try? JSONDecoder().decode(DetailStatus.self, from: data) else {
-            errorText = L10n.t("无法加载会话数据", "Failed to load session")
-            return
-        }
-        status = decoded
-        errorText = nil
-        viewMode = decoded.view ?? "semantic_id"
-        if let iurl = URL(string: "http://\(host):8765/s/\(recordID)/api/instances"),
-           let (idata, _) = try? await URLSession.shared.data(from: iurl),
-           let list = try? JSONDecoder().decode([InstanceRow].self, from: idata) {
-            instances = list
-        }
-        await loadObjects()
-    }
-
-    func loadObjects() async {
-        guard let url = URL(string: "http://\(host):8765/s/\(recordID)/api/objects") else { return }
-        do {
-            let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData))
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-            objects = try JSONDecoder().decode(ObjectCatalog.self, from: data)
-            objectError = nil
-        } catch {
-            objectError = L10n.t("暂时无法加载可选取物体", "Selectable objects are unavailable")
-        }
-    }
-
-    func setView(_ mode: String) async {
-        if objects != nil { viewMode = mode; return }
-        busy = true
-        defer { busy = false }
-        guard let token = await fetchToken() else { return }
-        guard let url = URL(string: "http://\(host):8765/s/\(recordID)/api/view") else { return }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue(token, forHTTPHeaderField: "X-Scan-Token")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONEncoder().encode(["mode": mode])
-        _ = try? await URLSession.shared.data(for: request)
-        viewMode = mode
-    }
-
-    private func fetchToken() async -> String? {
-        if let token { return token }
-        guard let url = URL(string: "http://\(host):8765/") else { return nil }
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let html = String(data: data, encoding: .utf8),
-              let range = html.range(of: "token='[0-9a-f]{48}'", options: .regularExpression)
-        else { return nil }
-        token = String(html[range].dropFirst(7).dropLast())
-        return token
-    }
-}
-
 struct SessionDetailView: View {
     let host: String
     let record: SessionRecord
-    @StateObject private var store = SessionDetailStore()
+    @State private var store = SessionDetailStore()
+    @State private var viewerError: String?
     @EnvironmentObject private var capture: CaptureController
     @EnvironmentObject private var airGrab: AirGrabController
     @Environment(\.scanRecordsVisible) private var recordsVisible
@@ -669,6 +550,8 @@ struct SessionDetailView: View {
     @State private var exportingObject = false
     @State private var shareFile: ObjectShareFile?
     @State private var exportError: String?
+    @State private var refreshRevision = 0
+    @State private var viewerRevision = 0
 
     var body: some View {
         Group {
@@ -741,28 +624,45 @@ struct SessionDetailView: View {
         )) {
             Button(L10n.t("知道了", "OK"), role: .cancel) { exportError = nil }
         } message: { Text(exportError ?? "") }
-        .task {
+        .task(id: "\(host):\(record.id):\(refreshRevision):\(recordsVisible)") {
+            guard recordsVisible else { return }
             store.host = host
             store.recordID = record.id
-            await store.load()
+            await store.refreshUntilSettled()
         }
     }
 
     @ViewBuilder
     private var viewer: some View {
         if let pageURL = URL(string: "http://\(host):8765/?session=\(record.id)&embed=1&lang=\(lang)") {
-            WebPage(url: pageURL, language: lang, isFullscreen: isViewerFullscreen,
+            WebPage(url: pageURL, language: lang, reloadRevision: viewerRevision, isFullscreen: isViewerFullscreen,
                     selection: selectedObject, isolated: isolateObject, isolationRevision: isolationRevision, viewMode: store.viewMode,
                     airGrab: airGrab, onAirGrab: { revision in
                         guard revision == isolationRevision else { return }
                         isolateObject = true
                         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                    }, onObjectsReady: { viewerObjectsReady = $0 }, onExportRequest: { url in
+                    }, onObjectsReady: { viewerObjectsReady = $0 }, onPageError: { viewerError = $0 }, onExportRequest: { url in
                         Task { await exportQueryResult(url) }
                     }) {
                 isViewerFullscreen.toggle()
             }
             .background(AirGrabOrientationReader { airGrab.updateOrientation($0) })
+            .overlay {
+                if let error = viewerError {
+                    VStack(spacing: 12) {
+                        Text(L10n.t("无法打开三维视图", "Could not open the 3D view")).font(.headline)
+                        Text(error).font(.footnote).multilineTextAlignment(.center)
+                        Button(L10n.t("重新连接", "Reconnect")) {
+                            viewerError = nil
+                            viewerRevision += 1
+                            refreshRevision += 1
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("retry-session-viewer")
+                    }
+                    .padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 if airGrab.enabled { airGrabBanner }
             }
@@ -778,9 +678,17 @@ struct SessionDetailView: View {
     private var detailPanel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(record.displayDate)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.55))
+                HStack {
+                    Text(record.displayDate)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.55))
+                    Spacer()
+                    Button { refreshRevision += 1 } label: {
+                        Label(L10n.t("刷新", "Refresh"), systemImage: "arrow.clockwise")
+                    }.font(.caption)
+                }
+                if let error = store.errorText { Text(error).font(.footnote).foregroundStyle(.red) }
+                if let error = store.viewError { Text(error).font(.footnote).foregroundStyle(.red) }
                 if let status = store.status {
                     if record.mode == "demo" {
                         Label(L10n.t("ScanNet 数据集 · SAM3 预测结果", "ScanNet dataset · SAM3 predictions"), systemImage: "testtube.2")
@@ -802,14 +710,13 @@ struct SessionDetailView: View {
                         }
                         instanceSection
                     }
-                } else if let error = store.errorText {
-                    Text(error).font(.footnote).foregroundStyle(.red)
-                } else {
+                } else if store.errorText == nil {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             }
             .padding(18)
         }
+        .refreshable { refreshRevision += 1 }
         .background(Color(white: 0.07))
     }
 

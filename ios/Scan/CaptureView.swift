@@ -379,7 +379,8 @@ struct CaptureView: View {
                     Button {
                         Task { await capture.uploadRecording(host: trimmedHost) }
                     } label: {
-                        Label(L10n.t("上传到工作站", "Upload"), systemImage: "icloud.and.arrow.up")
+                        Label(capture.uploadError == nil ? L10n.t("上传到工作站", "Upload") : L10n.t("重试上传", "Retry upload"),
+                              systemImage: "icloud.and.arrow.up")
                             .font(.footnote.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -399,6 +400,8 @@ struct CaptureView: View {
             }
             if let error = capture.uploadError {
                 Text(error).font(.caption2).foregroundStyle(.red)
+                Text(L10n.t("本地录制已保留。重试时工作站会检查哪些帧仍需上传。", "The recording is saved locally. Retry to send the frames the workstation still needs."))
+                    .font(.caption2).foregroundStyle(.secondary)
             }
         }
         .padding(14)

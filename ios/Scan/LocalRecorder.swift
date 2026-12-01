@@ -129,13 +129,14 @@ enum RecordingUploader {
     private struct Prepared: Decodable { let id: String; let sha256: String; let missing: [Int] }
 
     static func upload(store: LocalPacketStore, host: String, httpPort: Int = 8765,
+                       configuration: URLSessionConfiguration = .ephemeral,
                        progress: @escaping @MainActor (Int, Int) -> Void) async throws -> UploadReceipt {
         let manifest = try await Task.detached { try store.manifest() }.value
         try Task.checkCancellation()
         var components = URLComponents()
         components.scheme = "http"; components.host = host; components.port = httpPort
         guard let base = components.url else { throw URLError(.badURL) }
-        let config = URLSessionConfiguration.ephemeral
+        let config = configuration
         config.timeoutIntervalForRequest = 60
         config.timeoutIntervalForResource = 300
         let session = URLSession(configuration: config)

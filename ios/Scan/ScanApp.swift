@@ -26,6 +26,7 @@ struct ScanApp: App {
                 .tag(AppTab.capture)
 
                 SessionsView()
+                    .id(receiverHost.trimmingCharacters(in: .whitespacesAndNewlines))
                     .tabItem { Label(L10n.t("记录", "Records"), systemImage: "clock.arrow.circlepath") }
                     .tag(AppTab.records)
             }
