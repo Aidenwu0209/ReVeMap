@@ -1,0 +1,208 @@
+{
+  "real": [
+    {
+      "slug": "bicycle_saddle",
+      "frames": 404,
+      "sampled": 82,
+      "positive_images": 5,
+      "static_points": 0,
+      "track_fragments": 4,
+      "peak_simultaneous": 1,
+      "observation_associations": 1,
+      "statuses": {
+        "single_view_estimate": 2,
+        "multiview_consistent": 1,
+        "image_only": 2
+      },
+      "reasons": {
+        "observed": 5,
+        "detector_not_sampled": 7,
+        "depth_unavailable": 5,
+        "not_reobserved": 3,
+        "outside_view": 2,
+        "position_unavailable": 4,
+        "possible_occlusion": 1
+      },
+      "actual_timestamps_match": true,
+      "verified_original_images": 5
+    },
+    {
+      "slug": "flat_monitor",
+      "frames": 404,
+      "sampled": 82,
+      "positive_images": 10,
+      "static_points": 2673,
+      "track_fragments": 9,
+      "peak_simultaneous": 1,
+      "observation_associations": 1,
+      "statuses": {
+        "single_view_estimate": 2,
+        "image_only": 7,
+        "multiview_consistent": 1
+      },
+      "reasons": {
+        "observed": 10,
+        "depth_unavailable": 7,
+        "detector_not_sampled": 5,
+        "position_unavailable": 9,
+        "possible_occlusion": 3,
+        "outside_view": 2,
+        "partially_in_view": 2
+      },
+      "actual_timestamps_match": true,
+      "verified_original_images": 10
+    },
+    {
+      "slug": "grand_piano",
+      "frames": 404,
+      "sampled": 82,
+      "positive_images": 0,
+      "static_points": 0,
+      "track_fragments": 0,
+      "peak_simultaneous": 0,
+      "observation_associations": 0,
+      "statuses": {},
+      "reasons": {},
+      "actual_timestamps_match": true,
+      "verified_original_images": 0
+    },
+    {
+      "slug": "carton",
+      "frames": 606,
+      "sampled": 122,
+      "positive_images": 16,
+      "static_points": 2895,
+      "track_fragments": 22,
+      "peak_simultaneous": 6,
+      "observation_associations": 23,
+      "statuses": {
+        "single_view_estimate": 20,
+        "multiview_consistent": 22,
+        "image_only": 3
+      },
+      "reasons": {
+        "observed": 45,
+        "detector_not_sampled": 77,
+        "depth_unavailable": 10,
+        "partially_in_view": 40,
+        "outside_view": 43,
+        "not_reobserved": 24,
+        "position_unavailable": 20,
+        "possible_occlusion": 1,
+        "possible_depth_conflict": 6
+      },
+      "actual_timestamps_match": true,
+      "verified_original_images": 16
+    },
+    {
+      "slug": "second_floor_carton",
+      "frames": 404,
+      "sampled": 82,
+      "positive_images": 13,
+      "static_points": 1143,
+      "track_fragments": 21,
+      "peak_simultaneous": 7,
+      "observation_associations": 22,
+      "statuses": {
+        "single_view_estimate": 26,
+        "image_only": 6,
+        "multiview_consistent": 11
+      },
+      "reasons": {
+        "observed": 43,
+        "detector_not_sampled": 66,
+        "position_unavailable": 19,
+        "not_reobserved": 29,
+        "partially_in_view": 17,
+        "outside_view": 10,
+        "depth_unavailable": 18,
+        "possible_depth_conflict": 2,
+        "possible_occlusion": 12
+      },
+      "actual_timestamps_match": true,
+      "verified_original_images": 13
+    }
+  ],
+  "prefix": [
+    {
+      "slug": "bicycle_saddle",
+      "cutoff_frame": 139,
+      "timestamp_us": 2267024893,
+      "prefix_frames": 140,
+      "positive_states": 0,
+      "prefix_identical": true
+    },
+    {
+      "slug": "bicycle_saddle",
+      "cutoff_frame": 165,
+      "timestamp_us": 2275665535,
+      "prefix_frames": 166,
+      "positive_states": 1,
+      "prefix_identical": true
+    },
+    {
+      "slug": "flat_monitor",
+      "cutoff_frame": 220,
+      "timestamp_us": 2294774643,
+      "prefix_frames": 221,
+      "positive_states": 8,
+      "prefix_identical": true
+    },
+    {
+      "slug": "second_floor_carton",
+      "cutoff_frame": 10,
+      "timestamp_us": 2226912285,
+      "prefix_frames": 11,
+      "positive_states": 7,
+      "prefix_identical": true
+    },
+    {
+      "slug": "grand_piano",
+      "cutoff_frame": 215,
+      "timestamp_us": 2292913661,
+      "prefix_frames": 216,
+      "positive_states": 0,
+      "prefix_identical": true
+    }
+  ],
+  "controlled_depth_mm": [
+    2000,
+    1000,
+    3000,
+    3000
+  ],
+  "controlled_states": [
+    "not_reobserved",
+    "possible_occlusion",
+    "possible_depth_conflict",
+    "position_conflict"
+  ],
+  "canonical_cli_checked": true,
+  "release": {
+    "bicycle_saddle": {
+      "memory_sha256": "cd28990a821645d20f7d6e0c9601a5ce28b214bd2c9dad6a69c78cff478a7782",
+      "observed_map_sha256": "37a5a0fe440ca13ba997c6621489f54717e87154ee348bd7c02e14085b6766a6",
+      "original_images": 5
+    },
+    "carton": {
+      "memory_sha256": "df4e45d664a8ab25352dc2fadddc87b1d5d082d956f6b3dd036131310b43d7a9",
+      "observed_map_sha256": "f06f633fb0a4576ecf1ad4bb51f03d7a4110bd68e4095b6aee1e2a6337e22b77",
+      "original_images": 16
+    },
+    "flat_monitor": {
+      "memory_sha256": "c1a45f134e5f9129586b1c00eb7a079a538f40e2ebf62d2d930a0ee3075b3914",
+      "observed_map_sha256": "37a5a0fe440ca13ba997c6621489f54717e87154ee348bd7c02e14085b6766a6",
+      "original_images": 10
+    },
+    "grand_piano": {
+      "memory_sha256": "70026c97b1c89fae7586b9fcdbd7e7be95d183f3b42caee298e6bd8919576607",
+      "observed_map_sha256": "37a5a0fe440ca13ba997c6621489f54717e87154ee348bd7c02e14085b6766a6",
+      "original_images": 0
+    },
+    "second_floor_carton": {
+      "memory_sha256": "b6948bc254eea4255509b136b4c5a18fd50aa39bf1dc1fc85418751100ea5e4a",
+      "observed_map_sha256": "37a5a0fe440ca13ba997c6621489f54717e87154ee348bd7c02e14085b6766a6",
+      "original_images": 13
+    }
+  }
+}

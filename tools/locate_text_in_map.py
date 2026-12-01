@@ -5,6 +5,7 @@ from contextlib import ExitStack, closing
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -158,7 +159,45 @@ def locate(directory, native, map_dir, sensor, receipt):
     return len(rows), digest(generated)
 
 
-def run(name, native, map_dir, sensor, runtime, output, capture_root=None):
+def copy_observations(source, destination, frames, scene, name, model_sha, map_sha):
+    receipt = read(source / "result.json")
+    index = source / "observations.json"
+    if (
+        receipt.get("scene") != scene
+        or receipt.get("query") != name
+        or receipt.get("observed_map_sha256") != map_sha
+        or receipt.get("sam3_checkpoint_sha256") != model_sha
+        or digest(index) != receipt.get("observation_sha256")
+    ):
+        raise ValueError("Cached masks do not match the scene, phrase, map and model")
+    rows = read(index)
+    expected = [(r["frame_id"], r["sha256"]) for r in frames]
+    if (
+        rows.get("query") != name
+        or [(r["frame_id"], r["rgb_sha256"]) for r in rows["frames"]] != expected
+    ):
+        raise ValueError(
+            "Cached observations do not match the selected original images"
+        )
+    (destination / "masks").mkdir()
+    for row in rows["frames"]:
+        rel = "masks/{:06d}.npz".format(row["frame_id"])
+        if row["file"] != rel or digest(source / rel) != row["sha256"]:
+            raise ValueError("Cached mask path or bytes changed")
+        shutil.copyfile(source / rel, destination / rel)
+    shutil.copyfile(index, destination / "observations.json")
+
+
+def run(
+    name,
+    native,
+    map_dir,
+    sensor,
+    runtime,
+    output,
+    capture_root=None,
+    cached_observations=None,
+):
     from refine_rgb_conflicts import discovery_colors
 
     if not name.strip() or "\x00" in name:
@@ -194,19 +233,42 @@ def run(name, native, map_dir, sensor, runtime, output, capture_root=None):
         env = os.environ.copy()
         src = str(Path(__file__).resolve().parents[1] / "src")
         env["PYTHONPATH"] = os.pathsep.join(filter(None, [src, env.get("PYTHONPATH")]))
-        subprocess.run(
-            [
-                read(runtime)["sam3_python"],
-                str(Path(__file__).resolve()),
-                "--segment-plan",
-                str(plan),
-                "--runtime",
-                str(runtime),
-            ],
-            check=True,
-            env=env,
-        )
+        if cached_observations is None:
+            subprocess.run(
+                [
+                    read(runtime)["sam3_python"],
+                    str(Path(__file__).resolve()),
+                    "--segment-plan",
+                    str(plan),
+                    "--runtime",
+                    str(runtime),
+                ],
+                check=True,
+                env=env,
+            )
+        else:
+            copy_observations(
+                cached_observations,
+                dest,
+                task["frames"],
+                scene,
+                name,
+                read(runtime)["sam3_sha256"],
+                record["outputs"]["map_labeled.ply"],
+            )
         points, sha = locate(dest, native, map_dir, sensor, record)
+        from build_object_memory import archive_images, build, save
+
+        memory = dest / "memory.json"
+        context = {
+            "sensor_sha256": record["inputs"]["sensor"],
+            "observed_map_sha256": record["outputs"]["map_labeled.ply"],
+            "observation_sha256": digest(dest / "observations.json"),
+        }
+        save(memory, build(dest, sensor, scene, name, context=context))
+        memory_images = archive_images(
+            dest, {r["frame_id"]: r["rgb"] for r in task["frames"]}
+        )
         observations = read(dest / "observations.json")["frames"]
         # The portable receipt uses frame IDs and RGB hashes rather than temporary image paths.
         write(
@@ -224,8 +286,14 @@ def run(name, native, map_dir, sensor, runtime, output, capture_root=None):
             scene=scene,
             query=name,
             source="user_text",
+            observation_source="sam3"
+            if cached_observations is None
+            else "verified_cached_sam3",
             sam3_checkpoint_sha256=read(runtime)["sam3_sha256"],
             observed_map_sha256=record["outputs"]["map_labeled.ply"],
+            sensor_sha256=record["inputs"]["sensor"],
+            memory_sha256=digest(memory),
+            memory_images=memory_images,
             runtime_sha256=digest(runtime),
             observation_sha256=digest(dest / "observations.json"),
             points_sha256=digest(dest / "points.npz"),
@@ -245,7 +313,14 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--runtime", type=Path, required=True)
     ap.add_argument("--segment-plan", type=Path, help=argparse.SUPPRESS)
-    for arg in ("native", "map", "sensor", "output", "capture-root"):
+    for arg in (
+        "native",
+        "map",
+        "sensor",
+        "output",
+        "capture-root",
+        "cached-observations",
+    ):
         ap.add_argument("--" + arg, type=Path)
     ap.add_argument("--name", help="Free-text object description for SAM 3")
     args = ap.parse_args()
@@ -264,6 +339,7 @@ if __name__ == "__main__":
                     args.runtime,
                     args.output,
                     args.capture_root,
+                    args.cached_observations,
                 ),
                 indent=2,
             )

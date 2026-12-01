@@ -18,6 +18,8 @@ revemap review "/path/to/extracted/maps"
 revemap review "/path/to/extracted/maps" --memory "/path/to/query/memory.json"
 ```
 
+自由文本查询可按录制帧号或采集时间回看对象的最后一次观测、原始图像和定位依据。接口见[按时间查询对象](docs/temporal-object-query.md)。
+
 ## 性能验证
 
 SAM3 worker 复用固定文本特征，并以 mmap/assign 降低权重加载的 CPU 内存。[首轮 352 帧对照](docs/performance-20260924.md)后，新增 3 个 ScanNet 的 120 帧窗口和一段完整 1005 帧录制：SAM3 阶段耗时减少 6.28%–6.89%、进程峰值 RSS 降低约 41%，掩码、裁图和固定几何上的融合地图一致。VLM 批处理离线试验虽有提速，但出现名称变化，未启用。验证范围和瓶颈分析见 [多场景与 VLM 报告](docs/performance-multiscene-20260924.md)。

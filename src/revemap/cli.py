@@ -34,6 +34,20 @@ def main():
     )
     parser.add_argument("--version", action="version", version=f"ReVeMap {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    memory = commands.add_parser("query-memory", help="read object observations through a recorded instant")
+    memory.add_argument("--memory", type=Path, required=True)
+    memory.add_argument("--scene", required=True)
+    memory.add_argument("--map-sha256", required=True, help="Expected published map_labeled.ply digest")
+    instant = memory.add_mutually_exclusive_group(required=True)
+    instant.add_argument("--frame", type=int)
+    instant.add_argument("--timestamp-us", type=int)
+
+    def run_memory(args):
+        from .temporal_memory import load_memory, query_at
+        timeline = load_memory(args.memory, scene=args.scene, observed_map_sha256=args.map_sha256)
+        print(json.dumps(query_at(timeline, frame_id=args.frame, timestamp_us=args.timestamp_us), indent=2))
+
+    memory.set_defaults(handler=run_memory)
     add_commands(commands)
     from pose_pipeline.scene_graph import add_commands as add_scene_commands
     add_scene_commands(commands)

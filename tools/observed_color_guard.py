@@ -73,8 +73,11 @@ class Sensor:
         self.color_shape = ch, cw
         self.color_offsets = []
         self.offsets = []
+        self.color_timestamps_us = []
         for _ in range(count):
-            f.seek(80, 1)
+            f.seek(64, 1)
+            color_time, _ = struct.unpack("<QQ", f.read(16))
+            self.color_timestamps_us.append(color_time)
             nc, nd = struct.unpack("<QQ", f.read(16))
             self.color_offsets.append((f.tell(), nc))
             f.seek(nc, 1)
