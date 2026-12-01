@@ -64,3 +64,17 @@ jobs:
           "$CLI" query-scene --graph "$RUNNER_TEMP/revemap-demo/scene_graph.json" --label chair
           "$CLI" query-scene --graph "$RUNNER_TEMP/revemap-demo/scene_graph.json" --question '有几把椅子'
           "$RUNNER_TEMP/revemap-wheel-env/bin/python" -c 'from importlib.resources import files; from pose_pipeline import device_gui, device_capture, ipad_protocol; assert all(files("pose_pipeline").joinpath(p).is_file() for p in ("live_gui.html", "device_gui.html", "scene_query_ui.js", "surface_viewer.js"))'
+
+
+  windows-review:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install CPU dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Check Windows uploads, session queries and published maps
+        run: python -m pytest -q tests/test_device_upload.py tests/test_device_queries.py tests/test_published_review.py
