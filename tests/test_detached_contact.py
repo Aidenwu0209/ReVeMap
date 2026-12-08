@@ -1,6 +1,6 @@
 import numpy as np
 
-from pose_pipeline.scene_graph import build_graph
+from pose_pipeline.scene_graph import _local_bearing, build_graph
 
 
 def supported(extra, lower_z=0.0):
@@ -32,3 +32,12 @@ def test_two_substantial_components_do_not_get_one_contact():
     separate = np.array([(x, y, -.50) for x in np.arange(1.8, 2.2, .045)
                          for y in np.arange(0, .4, .045)])
     assert not supported(separate)
+
+
+def test_partial_neighbour_plane_is_insufficient_after_trimming():
+    upper = np.array([(x, y, .018) for x in np.arange(-.24, .25, .04)
+                      for y in np.arange(-.12, .13, .04)])
+    adjacent_plane = np.array([(x, y, .0) for x in np.arange(-.4, .001, .04)
+                               for y in np.arange(-.3, .31, .04)])
+    assert _local_bearing(upper, adjacent_plane, 2, {}, .05)
+    assert not _local_bearing(upper, adjacent_plane, 2, {}, .05, recovered=True)

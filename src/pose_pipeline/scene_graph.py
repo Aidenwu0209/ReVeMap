@@ -243,7 +243,7 @@ def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_o
                             contact_cores[uid] = _isolated_contact_core(aligned[uid])
                         core = contact_cores[uid]
                         if core is not None:
-                            patch = _local_bearing(core, aligned[lid], lid, planar_trees, support_gap_m)
+                            patch = _local_bearing(core, aligned[lid], lid, planar_trees, support_gap_m, recovered=True)
                             if patch:
                                 patch["detached_upper_cells"] = len(aligned[uid]) - len(core)
                                 patch["upper_core_cells"] = len(core)
@@ -314,7 +314,7 @@ def _isolated_contact_core(cells):
     return core
 
 
-def _local_bearing(upper, lower, lower_id, trees, tolerance):
+def _local_bearing(upper, lower, lower_id, trees, tolerance, recovered=False):
     """Find a horizontally distributed surface under the measured object's bottom."""
     from scipy.spatial import cKDTree
     if len(upper) < 8 or len(lower) < 12:
@@ -349,6 +349,13 @@ def _local_bearing(upper, lower, lower_id, trees, tolerance):
             continue
         gaps.append(float(p[2] - np.median(h)))
         xy.append(p[:2])
+    if recovered:
+        # A trimmed object can be a fragment of its neighbour. Require three quarters
+        # of its entire footprint to have independent, in-tolerance height witnesses.
+        valid = np.abs(gaps) <= tolerance
+        if np.count_nonzero(valid) < .75 * len(foot):
+            return {}
+        gaps, xy = np.asarray(gaps)[valid], np.asarray(xy)[valid]
     if len(xy) < max(5, .4 * len(foot)):
         return {}
     xy = np.asarray(xy)
