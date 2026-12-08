@@ -205,6 +205,7 @@ def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_o
     if projected:
         aligned = {k: v @ basis for k,v in samples.items()} if basis is not None else {}
         planar_trees = {}
+        contact_cores = {}
         for i, j in _candidate_pairs([projected[n["instance_id"]][0][:2] for n in nodes],
                                      [projected[n["instance_id"]][1][:2] for n in nodes],
                                      0., max_relation_candidates):
@@ -237,6 +238,15 @@ def relation_edges(nodes, projected, samples, near_m, support_gap_m, footprint_o
                 if (share >= footprint_overlap and center_u[2] > center_l[2] and abs(gap) > contact_gap
                         and uid in aligned and lid in aligned):
                     patch = _local_bearing(aligned[uid], aligned[lid], lid, planar_trees, support_gap_m)
+                    if not patch:
+                        if uid not in contact_cores:
+                            contact_cores[uid] = _isolated_contact_core(aligned[uid])
+                        core = contact_cores[uid]
+                        if core is not None:
+                            patch = _local_bearing(core, aligned[lid], lid, planar_trees, support_gap_m)
+                            if patch:
+                                patch["detached_upper_cells"] = len(aligned[uid]) - len(core)
+                                patch["upper_core_cells"] = len(core)
                     if patch:
                         gap = patch["local_surface_gap_m"]
                         bearing = "measured_local_surface"
@@ -277,6 +287,31 @@ def _query_bounds(node, basis):
     center = ((lo + hi) / 2) @ basis
     radius = ((hi - lo) / 2) @ np.abs(basis)
     return center - radius, center + radius, np.asarray(node["centroid_m"]) @ basis
+
+
+def _isolated_contact_core(cells):
+    """Ignore only sparse, detached islands when testing a measured contact patch."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+
+    if not 32 <= len(cells) <= 4096:
+        return None
+    tree = cKDTree(cells)
+    pairs = tree.query_pairs(.12, output_type="ndarray")
+    adjacency = coo_matrix((np.ones(len(pairs), dtype=bool), pairs.T), shape=(len(cells), len(cells)))
+    count, labels = connected_components(adjacency, directed=False)
+    if count == 1:
+        return None
+    sizes = np.bincount(labels)
+    winner = sizes.argmax()
+    core = cells[labels == winner]
+    if len(core) < .90 * len(cells) or np.max(np.delete(sizes, winner)) > 6:
+        return None
+    # Members separated by ordinary gaps in the object's surface stay unresolved.
+    if np.min(cKDTree(core).query(cells[labels != winner])[0]) < .25:
+        return None
+    return core
 
 
 def _local_bearing(upper, lower, lower_id, trees, tolerance):
