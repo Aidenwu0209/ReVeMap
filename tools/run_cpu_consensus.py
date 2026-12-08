@@ -37,7 +37,39 @@ def main():
     parser.add_argument(
         "--views", type=int, default=2, help="simultaneous CPU camera workers"
     )
+    parser.add_argument(
+        "--review-accuracy",
+        action="store_true",
+        help="Check both competing terms and decide semantic labels separately from instance changes",
+    )
+    parser.add_argument(
+        "--preserve-instance-ids",
+        action="store_true",
+        help="During accuracy review, retain all positive IDs from the strict map",
+    )
+    parser.add_argument(
+        "--measured-object",
+        help="Write a measured observation layer for a free-text object present in cached camera masks",
+    )
+    parser.add_argument(
+        "--anchor-term",
+        action="append",
+        default=[],
+        help="Additional existing surface name that can anchor the measured object",
+    )
+    parser.add_argument(
+        "--part-term",
+        action="append",
+        default=[],
+        help="Existing visible part name to retain in the measured layer",
+    )
     args = parser.parse_args()
+    if args.preserve_instance_ids and not args.review_accuracy:
+        parser.error("--preserve-instance-ids requires --review-accuracy")
+    if args.measured_object is not None and not args.measured_object.strip():
+        parser.error("--measured-object requires a nonempty query")
+    if (args.anchor_term or args.part_term) and not args.measured_object:
+        parser.error("anchor and part names require --measured-object")
     if args.views < 1:
         parser.error("--views must be positive")
     if args.output.exists():
@@ -128,6 +160,8 @@ def main():
                 raise ValueError("Paired evidence differs in RGB")
             open_rows.setdefault(f, []).append((evidence.parent / row["file"], row))
     exc = {int(i) for i in cfg.get("excluded_frames", [])}
+    held_out = exc.copy()
+    sensor = checked("sensor")
     available = sorted(
         ({int(row["frame_id"]) for row in native_rows} | set(open_rows)) - exc
     )
@@ -149,7 +183,7 @@ def main():
                 branches,
                 classes,
                 native,
-                checked("sensor"),
+                sensor,
                 masks,
                 native_rows,
                 open_rows,
@@ -158,20 +192,95 @@ def main():
             )
         j, p = strict
         stride = max(compiled) + 1
-        word = p % stride
-        owner = p // stride
+        word, owner = p % stride, p // stride
+        policy_files = {"vote": digest(Path(__file__).with_name("view_consensus.py"))}
+        observed_result = None
+        if args.review_accuracy:
+            from review_label_accuracy import review_accuracy
+
+            with threadpool_limits(limits=1):
+                j, word, owner, details = review_accuracy(
+                    v,
+                    xyz,
+                    registered,
+                    branches,
+                    classes,
+                    native,
+                    sensor,
+                    masks,
+                    native_rows,
+                    open_rows,
+                    held_out,
+                    naive,
+                    strict,
+                    preserve_instance_ids=args.preserve_instance_ids,
+                )
+            details["preserve_instance_ids"] = args.preserve_instance_ids
+            stats["accuracy_review"] = details
+            for name in ("review_label_accuracy", "accuracy_surface_evidence"):
+                policy_files[name] = digest(Path(__file__).with_name(name + ".py"))
+        if args.measured_object:
+            from measured_object_layer import export_measured_object
+
+            query = args.measured_object.strip()
+            surface_terms = set(args.part_term)
+            anchor_terms = set(args.anchor_term)
+            if query.casefold() == "laptop":
+                surface_terms.update(
+                    (
+                        "screen",
+                        "display",
+                        "monitor",
+                        "laptop screen",
+                        "keyboard",
+                        "laptop keyboard",
+                    )
+                )
+                anchor_terms.update(("notebook computer", "computer"))
+            with threadpool_limits(limits=1):
+                observed_result = export_measured_object(
+                    stage / "observed_object",
+                    v,
+                    xyz,
+                    registered,
+                    branches,
+                    classes,
+                    query,
+                    anchor_terms | surface_terms,
+                    surface_terms,
+                    sensor,
+                    open_rows,
+                    held_out,
+                )
+            policy_files["measured_object_layer"] = digest(
+                Path(__file__).with_name("measured_object_layer.py")
+            )
         unique_before = set(np.unique(v["instance_id"]))
         if not set(owner).issubset(unique_before) or not set(word).issubset(compiled):
             raise ValueError("Unexpected owner or word")
         majority_index, majority_tag = naive
+        review_index = majority_index
+        review_word = majority_tag % stride
+        review_owner = majority_tag // stride
+        if args.review_accuracy:
+            # The independent naming check can repair a vertex outside the original voting proposals.
+            review_index = np.union1d(majority_index, j)
+            review_word = v["semantic_id"][review_index].copy()
+            review_owner = v["instance_id"][review_index].copy()
+            simple = np.searchsorted(review_index, majority_index)
+            review_word[simple] = majority_tag % stride
+            review_owner[simple] = majority_tag // stride
+            accepted = np.searchsorted(review_index, j)
+            review_word[accepted] = word
+            review_owner[accepted] = owner
         np.savez_compressed(
             stage / "review-proposals.npz",
-            vertex=majority_index,
-            old_id=v["instance_id"][majority_index],
-            old_semantic_id=v["semantic_id"][majority_index],
-            proposed_id=majority_tag // stride,
-            proposed_semantic_id=majority_tag % stride,
-            applied=np.isin(majority_index, j),
+            vertex=review_index,
+            old_id=v["instance_id"][review_index],
+            old_semantic_id=v["semantic_id"][review_index],
+            proposed_id=review_owner,
+            proposed_semantic_id=review_word,
+            applied=np.isin(review_index, j),
         )
         v["semantic_id"][j] = word
         v["display_semantic_id"][j] = word
@@ -179,7 +288,9 @@ def main():
         doc.write(stage / "map_labeled.ply")
         shutil.copyfile(clsfile, stage / "classes.json")
         info = {
-            "policy": "strict RGB-D cross-view consensus",
+            "policy": "separate label and identity review"
+            if args.review_accuracy
+            else "strict RGB-D cross-view consensus",
             "source_sha256": digest(source),
             "source_classes_sha256": digest(clsfile),
             "map_sha256": digest(stage / "map_labeled.ply"),
@@ -188,9 +299,13 @@ def main():
             "output_classes_sha256": digest(stage / "classes.json"),
             "vertices": len(v),
             "applied": len(j),
-            "review_candidates": len(majority_index),
+            "review_candidates": len(review_index),
             "stats": stats,
         }
+        if args.review_accuracy or observed_result is not None:
+            info["policy_source_files"] = policy_files
+        if observed_result is not None:
+            info["observed_object"] = observed_result
         (stage / "receipt.json").write_text(
             json.dumps(info, indent=2), encoding="utf-8"
         )

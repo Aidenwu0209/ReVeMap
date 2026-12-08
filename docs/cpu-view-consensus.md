@@ -32,3 +32,26 @@ Each registered image contributes up to one vote per vertex. Eligible observatio
 - `review-proposals.npz` with one row per simple-majority proposal. The `vertex`, `old_id`, `old_semantic_id`, `proposed_id`, `proposed_semantic_id`, and `applied` arrays have the same length. Each `applied` flag shows whether the stricter check accepted that change.
 
 Separate scenes can run simultaneously in separate output directories. The `--views` flag controls concurrent camera readers within a scene. The pass runs on the CPU and reuses cached model predictions.
+
+
+## Review competing labels and recover measured object surfaces
+
+Use the original open map as input. The optional accuracy review checks both the current label and the proposed label across camera positions, including evidence for room surfaces. A dense semantic check can correct a local name while keeping its physical instance. Overwriting a conflicting foreground name requires stronger agreement. Add `--preserve-instance-ids` to keep every positive instance ID already established by the strict pass across later naming changes. Previously unowned points can still receive an existing ID when the geometry supports it. Without that option, matching evidence can also transfer ownership. Existing free-text words and persistent IDs are preserved across the labeled map.
+
+```sh
+python tools/run_cpu_consensus.py --inputs scene-inputs.json --output accuracy-map --review-accuracy --preserve-instance-ids --measured-object laptop
+```
+
+The two options can be used independently. The map and the candidate ledger have the same file formats as the original CPU pass. With the accuracy option, the ledger also includes accepted corrections outside the original simple-majority candidates. Reserve evaluation frames with `excluded_frames` in the input manifest.
+
+`--measured-object` looks for paired cached free-text masks containing the requested word. An existing instance anchors the measurement. An accepted point comes from an actual depth sample corroborated by another frame with a matching silhouette, a compatible RGB value, and a camera displacement of at least 5.5 cm. The two points of observation must be at least eight frame indices apart. For other objects, supply names already present on their geometry with repeated `--anchor-term` or `--part-term` arguments. Laptop queries include common names for its screen and keyboard.
+
+The optional observation layer is in `observed_object/`. The original vertex indexing in the labeled map remains usable for comparisons and downstream registration.
+
+| File | Contents |
+| --- | --- |
+| `confirmed-additions.ply` | Measured points eligible to display in the same global map frame. At least 12 original points and at least half of the existing instance must already use the queried object name. |
+| `measured-evidence.ply` | All corroborated measurements, including associations held for review. The `auto_apply` field marks the confirmed subset. |
+| `classes.json` and `objects.json` | Per-layer vocabulary, object name, source instance, and supported visible part names. |
+
+Use `semantic_id` for the whole-object display and `surface_semantic_id` to inspect measured parts. `object_name_id` and `instance_id` support an object query that returns all its parts. `source_frame` and `witness_frame` link each new point to two recorded observations. A scene without corroborating measurements produces an empty layer. The source map and registered camera streams must have a verifiable rigid correspondence for measured points to be exported into a transformed branch.
