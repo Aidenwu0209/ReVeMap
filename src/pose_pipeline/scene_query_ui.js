@@ -187,6 +187,14 @@
           if(reasons[item.reason])p.append(document.createElement('br'),reasons[item.reason]);
         }
         section.appendChild(p);
+        for(const revisit of item.revisit_evidence||[]){
+          const link=document.createElement('button');
+          link.type='button';
+          link.textContent=T('查看多视角验证的关联轨迹','View track linked by multiple views')
+            +' #'+revisit.linked_track_id+' · '+T('最后见于帧 ','last seen at frame ')+revisit.linked_last_seen.frame_id;
+          link.onclick=()=>{el('memoryTrack').value=String(revisit.linked_track_id);timeline.requestSubmit();};
+          section.appendChild(link);
+        }
         if(item.rgb_available){
           const image=new Image();image.alt=T('原始观测画面','Original RGB observation');
           const imageArgs=new URLSearchParams({context,query:result.query,frame_id:item.last_seen.frame_id});

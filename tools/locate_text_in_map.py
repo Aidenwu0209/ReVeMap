@@ -197,6 +197,7 @@ def run(
     output,
     capture_root=None,
     cached_observations=None,
+    verify_revisits=False,
 ):
     from refine_rgb_conflicts import discovery_colors
 
@@ -265,7 +266,7 @@ def run(
             "observed_map_sha256": record["outputs"]["map_labeled.ply"],
             "observation_sha256": digest(dest / "observations.json"),
         }
-        save(memory, build(dest, sensor, scene, name, context=context))
+        save(memory, build(dest, sensor, scene, name, context=context, verify_revisits=verify_revisits))
         memory_images = archive_images(
             dest, {r["frame_id"]: r["rgb"] for r in task["frames"]}
         )
@@ -322,6 +323,7 @@ if __name__ == "__main__":
         "cached-observations",
     ):
         ap.add_argument("--" + arg, type=Path)
+    ap.add_argument("--verify-revisits", action="store_true", help="Verify links to earlier tracks using multiple RGB-D frame pairs")
     ap.add_argument("--name", help="Free-text object description for SAM 3")
     args = ap.parse_args()
     if args.segment_plan:
@@ -340,6 +342,7 @@ if __name__ == "__main__":
                     args.output,
                     args.capture_root,
                     args.cached_observations,
+                    verify_revisits=args.verify_revisits,
                 ),
                 indent=2,
             )

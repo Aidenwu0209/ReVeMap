@@ -136,3 +136,32 @@ def test_recent_and_track_queries_only_use_observations_through_the_frame(tmp_pa
     assert old[0]["last_seen"]["frame_id"] == 1
     with pytest.raises(ValueError, match="positive"):
         query_at(memory, frame_id=3, track_id=0)
+
+
+def test_revisits_are_visible_only_after_confirmation_until_withdrawal(tmp_path):
+    path, seal = example(tmp_path)
+    m = json.loads(path.read_bytes())
+    source = m["frames"][1]["updates"][0]
+    m["frames"] = []
+    for frame, tracks in [(1, [1]), (6, [1]), (22, [2]), (28, [2]), (31, [1, 2])]:
+        updates = [dict(source, track_id=i, last_seen=dict(source["last_seen"],
+                        frame_id=frame, timestamp_us=frame * 100)) for i in tracks]
+        m["frames"].append(dict(frame_id=frame, timestamp_us=frame*100, sampled=True, updates=updates))
+    witnesses = [dict(earlier_frame=1, later_frame=22, forward=0.96, reverse=0.95, pose_inliers=26),
+                 dict(earlier_frame=6, later_frame=28, forward=0.92, reverse=0.94, pose_inliers=30)]
+    m["frames"][3]["revisits"] = [dict(status="confirmed", earlier_track=1, later_track=2, witnesses=witnesses)]
+    m["frames"][4]["revisits"] = [dict(status="withdrawn", earlier_track=1, later_track=2)]
+    def reseal():
+        path.write_text(json.dumps(m))
+        seal["memory_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        (tmp_path/"result.json").write_text(json.dumps(seal))
+        return load_memory(path, scene="room", observed_map_sha256=seal["observed_map_sha256"])
+    memory = reseal()
+    def one(**kwargs):
+        return query_at(memory, track_id=1, **kwargs)["objects"][0]
+    assert "revisit_evidence" not in one(frame_id=22)
+    assert one(timestamp_us=2800)["revisit_evidence"][0]["linked_last_seen"]["frame_id"] == 28
+    assert "revisit_evidence" not in one(frame_id=31)
+    m["frames"][3]["revisits"][0]["witnesses"][0]["earlier_frame"] = 31
+    with pytest.raises(ValueError):
+        reseal()

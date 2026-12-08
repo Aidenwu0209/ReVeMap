@@ -47,6 +47,8 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
             raise ValueError(f"Object memory has a different {key}")
     last_frame, last_time = -1, -1
     seen = {}
+    observed_frames = {}
+    active_links = set()
     if not isinstance(m.get("frames"), list):
         raise ValueError("Malformed memory frames")
     for row in m["frames"]:
@@ -82,6 +84,7 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
                         "A visible observation must come from this sampled frame"
                     )
                 seen[i] = last
+                observed_frames.setdefault(i, set()).add(frame)
             elif update["visibility"] != "last_seen" or seen.get(i) != last:
                 raise ValueError("Historical state has no matching earlier observation")
             pos = loc["xyz_m"]
@@ -92,6 +95,25 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
                 )
             ):
                 raise ValueError("Invalid historical position")
+        for change in row.get("revisits", []):
+            a, b = pair = change["earlier_track"], change["later_track"]
+            if a == b or a not in seen or b not in seen:
+                raise ValueError("Invalid revisit endpoints")
+            if change["status"] == "withdrawn" and pair in active_links:
+                active_links.remove(pair)
+                continue
+            if change["status"] != "confirmed" or pair in active_links:
+                raise ValueError("Invalid revisit state transition")
+            witnesses = change["witnesses"]
+            if len(witnesses) != 2 or observed_frames[a] & observed_frames[b]:
+                raise ValueError("Revisit requires independent non-coincident track histories")
+            earlier = [w["earlier_frame"] for w in witnesses]
+            later = [w["later_frame"] for w in witnesses]
+            if (abs(earlier[1] - earlier[0]) < 5 or later[1] - later[0] < 5
+                    or later[1] != frame or any(x >= y for x, y in zip(earlier, later))
+                    or not set(earlier) <= observed_frames[a] or not set(later) <= observed_frames[b]):
+                raise ValueError("Revisit witnesses must be recorded by this frame")
+            active_links.add(pair)
     return m
 
 
@@ -109,6 +131,8 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
         raise ValueError("Track ID must be a positive integer")
     state = {}
     history = {}
+    observed = {}
+    links = {}
     frame = None
     for event in memory["frames"]:
         key = event[by]
@@ -122,11 +146,19 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
         frame = event
         for changed in event["updates"]:
             i = changed["track_id"]
+            if changed["visibility"] == "visible_now":
+                observed[i] = changed["last_seen"]
             if track_id is not None and i != track_id:
                 continue
             state[i] = changed
             if changed["visibility"] == "visible_now":
                 history.setdefault(i, []).append(changed["last_seen"])
+        for change in event.get("revisits", []):
+            pair = change["earlier_track"], change["later_track"]
+            if change["status"] == "confirmed":
+                links[pair] = (event["frame_id"], change["witnesses"])
+            else:
+                links.pop(pair, None)
         if key == requested:
             break
     exact = frame is not None and frame[by] == requested
@@ -141,6 +173,13 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
             elif item["reason"] == "observed":
                 item["reason"] = "not_reobserved"
         item["history"] = deepcopy(history[i])
+        for (prior, later), (confirmed, witnesses) in links.items():
+            if i == prior or i == later:
+                linked = prior if i == later else later
+                item.setdefault("revisit_evidence", []).append(dict(
+                    linked_track_id=linked, confirmed_frame=confirmed,
+                    linked_last_seen=deepcopy(observed[linked]), witnesses=deepcopy(witnesses),
+                ))
         objects.append(item)
     if recent_first:
         objects.sort(key=lambda item: (-item["last_seen"]["frame_id"], item["track_id"]))

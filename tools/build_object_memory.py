@@ -385,7 +385,7 @@ def temporal_reason(tr, reason):
     return "position_conflict" if tr["disputed"] else "possible_depth_conflict"
 
 
-def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None):
+def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None, verify_revisits=False):
     observations = read(directory / "observations.json")
     if observations["query"] != term:
         raise ValueError("Query and observations differ")
@@ -395,6 +395,10 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
         if type(f) is not int or f < 0 or f in samples:
             raise ValueError("Invalid or duplicated observation frame")
         samples[f] = record
+    verifier = None
+    if verify_revisits:
+        from observation_revisits import RevisitVerifier
+        verifier = RevisitVerifier()
     tracks, events = [], []
     epoch, pose = 0, np.eye(4)
     previous_gray = previous_depth = None
@@ -556,6 +560,12 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                         location=location,
                     )
                 )
+            revisit_changes = []
+            if verifier is not None and dets:
+                observed = {u["track_id"] for u in updates}
+                regions = {u["track_id"]: d["region"] for u, d in zip(updates, dets)
+                           if d["region"] is not None}
+                revisit_changes = verifier.update(f, gray, exposure, observed, regions)
             for i, tr in enumerate(tracks):
                 if i in seen:
                     continue
@@ -607,6 +617,8 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                     updates=updates,
                 )
             )
+            if revisit_changes:
+                events[-1]["revisits"] = revisit_changes
     return {
         "schema": SCHEMA,
         "scene": scene,
@@ -725,6 +737,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--capture-root", type=Path, help="Optional original RGB image directory"
     )
+    parser.add_argument("--verify-revisits", action="store_true",
+                        help="Compare older RGB-D observations for independently verified prior tracks")
     args = parser.parse_args()
     receipt = read(args.query_directory / "result.json")
     if (
@@ -744,7 +758,7 @@ if __name__ == "__main__":
             args.sensor,
             receipt["scene"],
             receipt["query"],
-            context=context,
+            context=context, verify_revisits=args.verify_revisits,
         )
         save(dest / "memory.json", timeline)
         images = []
