@@ -113,3 +113,36 @@ def test_depth_registration_rejects_nearer_or_partial_surfaces(monkeypatch):
     current["frame"]["depth"][:] = 1600
     current["mask"][:, 44:] = 0
     assert match_measured_regions(past, current, known_pose) is None
+
+
+def test_recent_image_clipping_requires_bidirectional_measured_support(monkeypatch):
+    import numpy as np
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "tools"))
+    from observation_identity import match_clipped_regions
+
+    depth = np.full((60, 80), 2000, np.uint16)
+    camera = np.array([[320, 0, 160], [0, 320, 120], [0, 0, 1]], float)
+    mask = depth.astype(bool)
+    mask[:] = False
+    mask[15:45, 25:55] = True
+    pose = np.eye(4)
+    past = dict(mask=mask.astype("u1"), touches_edge=False,
+                frame=dict(id=10, epoch=0, depth=depth, pose=pose, intrinsics=camera))
+    later = np.zeros_like(mask, dtype="u1")
+    later[15:45, :15] = 1
+    # A 1 m camera displacement at this range shifts the surface by 40 grid cells.
+    new_pose = np.eye(4)
+    new_pose[0, 3] = 1
+    current = dict(mask=later, touches_edge=True,
+                   frame=dict(id=15, epoch=0, depth=depth.copy(), pose=new_pose, intrinsics=camera))
+    evidence = match_clipped_regions(past, current)
+    assert evidence["source_frame"] == 10
+    assert evidence["forward_visible"] < 0.6 and evidence["reverse_visible"] == 1
+    current["frame"]["epoch"] = 1
+    assert match_clipped_regions(past, current) is None
+    current["frame"]["epoch"] = 0
+    current["frame"]["depth"][:] = 750
+    assert match_clipped_regions(past, current) is None
+    current["frame"]["depth"][:] = 2000
+    current["mask"][:, 7:] = 0
+    assert match_clipped_regions(past, current) is None

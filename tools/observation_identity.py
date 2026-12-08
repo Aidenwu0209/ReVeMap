@@ -47,6 +47,10 @@ def describe_region(mask, frame):
 
     return dict(
         frame=frame,
+        touches_edge=bool(
+            x.min() == 0 or y.min() == 0
+            or x.max() == small.shape[1] - 1 or y.max() == small.shape[0] - 1
+        ),
         mask=small.astype(np.uint8),
         box=box,
         shape=silhouette,
@@ -333,4 +337,68 @@ def match_measured_regions(old, current, cache):
         pose_depth_inliers=inliers,
         forward_overlap=round(forward, 3),
         reverse_overlap=round(reverse, 3),
+    )
+
+
+def visible_depth_agreement(source, target, transform):
+    """Fraction of the earlier surface inside the camera and supported there."""
+    frame = source["frame"]
+    other = target["frame"]
+    interior = cv2.erode(source["mask"], np.ones((3, 3), np.uint8))
+    y, x = np.nonzero(interior)
+    if len(x) < 48:
+        return None
+    step = max(1, len(x) // 700)
+    cloud, valid = measured_points(frame, np.column_stack((x[::step], y[::step])) * 4.0)
+    if valid.sum() < max(40, len(valid) * 0.65):
+        return None
+    cloud = cloud[valid] @ transform[:3, :3].T + transform[:3, 3]
+    cloud = cloud[cloud[:, 2] > 0.2]
+    if len(cloud) == 0:
+        return None
+    k = other["intrinsics"]
+    pixels = cloud[:, :2] / cloud[:, 2, None] * k.diagonal()[:2] + k[:2, 2]
+    uv = np.rint(pixels / 4).astype(int)
+    h, w = other["depth"].shape
+    inside = ((uv >= 0) & (uv < [w, h])).all(axis=1)
+    if inside.sum() < max(36, 0.12 * valid.sum()):
+        return None
+    u, v = uv[inside].T
+    if min(np.ptp(u), np.ptp(v)) < 4:
+        return None
+    z = cloud[inside, 2]
+    observed = other["depth"][v, u] * 0.001
+    support = (target["mask"][v, u] > 0) & (abs(observed - z) < 0.045 + 0.02 * z)
+    return float(inside.sum() / valid.sum()), float(support.mean()), int(inside.sum())
+
+
+def match_clipped_regions(source, target):
+    """Recover a recent clipped sighting in one continuous RGB-D odometry segment."""
+    if not source or not target:
+        return None
+    past, now = source["frame"], target["frame"]
+    if "pose" not in past or "pose" not in now or past["epoch"] != now["epoch"]:
+        return None
+    if not 0 < now["id"] - past["id"] <= 10:
+        return None
+    if not (source["touches_edge"] or target["touches_edge"]):
+        return None
+    transform = np.linalg.solve(now["pose"], past["pose"])
+    forward = visible_depth_agreement(source, target, transform)
+    if forward is None or forward[1] < 0.90:
+        return None
+    reverse = visible_depth_agreement(target, source, np.linalg.inv(transform))
+    if reverse is None or reverse[1] < 0.90:
+        return None
+    # A truncated observation must lose surface outside the image. A partially
+    # matching object in the middle of the image is ambiguous.
+    clipped_now = forward[0] <= 0.75 and reverse[0] >= 0.90 and target["touches_edge"]
+    clipped_before = reverse[0] <= 0.75 and forward[0] >= 0.90 and source["touches_edge"]
+    if not (clipped_now or clipped_before):
+        return None
+    return dict(
+        method="clipped_rgbd_masks", source_frame=past["id"],
+        forward_visible=round(forward[0], 3), reverse_visible=round(reverse[0], 3),
+        forward_agreement=round(forward[1], 3), reverse_agreement=round(reverse[1], 3),
+        forward_samples=forward[2], reverse_samples=reverse[2],
     )

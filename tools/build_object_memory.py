@@ -1,6 +1,7 @@
 """Chronological RGB-D evidence for a free-text query. Does not use the completed map."""
 
 import argparse
+from collections import Counter
 from contextlib import closing
 import json
 from pathlib import Path
@@ -17,6 +18,7 @@ from render_observed_camera import AlignedSensor
 from observation_identity import (
     attach_metric_depth,
     match_measured_regions,
+    match_clipped_regions,
     compare_appearance,
     describe_frame,
     describe_region,
@@ -295,6 +297,29 @@ def associate(tracks, dets, pose, epoch, frame, k):
                     association_cost=round(float(cost[i, j]), 4),
                     runner_up_margin=None if margin > 100 else round(margin, 4),
                 )
+    # Only unmatched detections can acquire a track here. Competing matches
+    # include already assigned tracks and detections, so one surface cannot
+    # recruit a neighboring object by taking the next eligible track.
+    unresolved = set(range(len(dets))) - matches.keys()
+    if unresolved:
+        proposals = {}
+        for i, tr in enumerate(tracks):
+            for past in reversed(tr.get("portraits", [])):
+                if frame - past["frame"]["id"] > 10:
+                    continue
+                for j, det in enumerate(dets):
+                    proposal = match_clipped_regions(past, det["region"])
+                    if proposal is not None:
+                        proposals.setdefault((i, j), proposal)
+        track_counts = Counter(i for i, j in proposals)
+        detection_counts = Counter(j for i, j in proposals)
+        for (i, j), evidence in proposals.items():
+            if j not in unresolved or i in matches.values():
+                continue
+            if track_counts[i] != 1 or detection_counts[j] != 1:
+                continue
+            matches[j] = i
+            dets[j]["identity_evidence"] = evidence
     return matches
 
 
@@ -413,6 +438,7 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None)
                 else None
             )
             if exposure is not None:
+                exposure.update(pose=pose, epoch=epoch)
                 attach_metric_depth(exposure, depth, k)
             dets = (
                 unpack_detections(
