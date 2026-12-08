@@ -417,6 +417,67 @@ def label_measured_parts(patch, vertices, xyz, branches, classes, query, part_te
     return x, vocab, objects
 
 
+def confirm_measured_parts(patch, vertices, branches, classes, part_names):
+    """Confirm an observed part on an existing owner only when its two views see the same face."""
+    if not len(patch):
+        return
+    names = {name.strip().casefold() for name in part_names}
+    part_codes = {
+        int(code) for code, name in classes.items() if name.strip().casefold() in names
+    }
+    eligible = (
+        (patch["auto_apply"] == 0)
+        & (patch["views"] >= 2)
+        & (np.abs(patch["source_frame"] - patch["witness_frame"]) >= 8)
+        & (patch["witness_depth_error"] <= 0.015)
+    )
+    measured = coordinates(patch)
+    for side, (lo, hi, poses) in enumerate(branches):
+        branch = patch["branch"] == side
+        for owner in np.unique(patch["instance_id"][branch & eligible]):
+            group = np.flatnonzero(branch & (patch["instance_id"] == owner))
+            old_words = vertices["semantic_id"][lo:hi][
+                vertices["instance_id"][lo:hi] == owner
+            ]
+            if len(old_words) < 16:
+                continue
+            codes, counts = np.unique(old_words, return_counts=True)
+            top = counts.argmax()
+            term = codes[top]
+            if term not in part_codes or counts[top] < max(16, 0.60 * len(old_words)):
+                continue
+            candidates = (
+                eligible[group]
+                & (patch["source_label"][group] == term)
+                & (patch["surface_semantic_id"][group] == term)
+            )
+            if not candidates.any():
+                continue
+            directions = []
+            for field in ("source_frame", "witness_frame"):
+                cameras = np.stack([poses[int(f)][:3, 3] for f in patch[field][group]])
+                rays = cameras - measured[group]
+                directions.append(
+                    rays / np.maximum(1e-9, np.linalg.norm(rays, axis=1)[:, None])
+                )
+            # Include observations of the rear face even if they do not carry the proposed part word.
+            all_rays = np.vstack(directions)
+            axis = np.median(all_rays, axis=0)
+            axis /= max(1e-9, np.linalg.norm(axis))
+            agreement = all_rays @ axis
+            if (agreement >= 0.55).mean() < 0.90 or (agreement < 0).mean() > 0.01:
+                continue
+            source, witness = directions
+            accepted = group[
+                candidates
+                & (source @ axis >= 0.55)
+                & (witness @ axis >= 0.55)
+                & (np.sum(source * witness, axis=1) > 0.55)
+            ]
+            patch["auto_apply"][accepted] = 1
+            patch["semantic_id"][accepted] = term
+
+
 def align_to_map(measurements, xyz, registered, branches):
     """Carry real camera-frame measurements into the final map frame using corresponding original vertices."""
     for side, (lo, hi, _) in enumerate(branches):
@@ -455,6 +516,8 @@ def export_measured_object(
     sensor,
     open_rows,
     excluded,
+    *,
+    confirm_parts=False,
 ):
     data, frames = collect_measurements(
         v, registered, branches, classes, query, anchors, sensor, open_rows, excluded
@@ -462,6 +525,15 @@ def export_measured_object(
     data, terms, objects = label_measured_parts(
         data, v, registered, branches, classes, query, parts
     )
+    if confirm_parts:
+        previous = data["auto_apply"].copy()
+        confirm_measured_parts(data, v, branches, classes, parts)
+        for obj in objects:
+            selected = data["instance_id"] == obj["instance_id"]
+            obj["newly_confirmed_part_points"] = int(
+                (selected & (data["auto_apply"] > previous)).sum()
+            )
+            obj["confirmed_points"] = int(data["auto_apply"][selected].sum())
     align_to_map(data, xyz, registered, branches)
     directory = Path(directory)
     directory.mkdir()

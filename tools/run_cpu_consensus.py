@@ -48,6 +48,11 @@ def main():
         help="During accuracy review, retain all positive IDs from the strict map",
     )
     parser.add_argument(
+        "--surface-review",
+        choices=("conservative", "expanded"),
+        help="Review local surfaces and independent RGB-D views after accuracy review",
+    )
+    parser.add_argument(
         "--measured-object",
         help="Write a measured observation layer for a free-text object present in cached camera masks",
     )
@@ -64,6 +69,8 @@ def main():
         help="Existing visible part name to retain in the measured layer",
     )
     args = parser.parse_args()
+    if args.surface_review:
+        args.review_accuracy = True
     if args.preserve_instance_ids and not args.review_accuracy:
         parser.error("--preserve-instance-ids requires --review-accuracy")
     if args.measured_object is not None and not args.measured_object.strip():
@@ -150,9 +157,16 @@ def main():
     native_rows = mask_rows(masks, framefile)
     archive = {int(row["frame_id"]): row for row in read(framefile)}
     open_rows = {}
+    submitted = (
+        {int(r["frame_id"]) for r in read(masks / "FRAMES.json")}
+        if args.surface_review
+        else set()
+    )
     if "detections" in cfg:
         evidence = checked("detections")
         for row in read(evidence)["frames"]:
+            if args.surface_review:
+                submitted.add(int(row["frame_id"]))
             if not row["count"]:
                 continue
             f = int(row["frame_id"])
@@ -219,6 +233,36 @@ def main():
             stats["accuracy_review"] = details
             for name in ("review_label_accuracy", "accuracy_surface_evidence"):
                 policy_files[name] = digest(Path(__file__).with_name(name + ".py"))
+        if args.surface_review:
+            from review_open_surfaces import review_open_surfaces
+
+            reserved = held_out | {
+                int(f) for f in cfg.get("surface_excluded_frames", [])
+            }
+            with threadpool_limits(limits=1):
+                j, word, owner, surface_stats = review_open_surfaces(
+                    v,
+                    registered,
+                    branches,
+                    classes,
+                    native,
+                    sensor,
+                    masks,
+                    native_rows,
+                    open_rows,
+                    reserved,
+                    submitted,
+                    (j, word, owner),
+                    args.surface_review,
+                )
+            stats["surface_review"] = surface_stats
+            for name in (
+                "surface_graph",
+                "surface_view_check",
+                "camera_label_guard",
+                "review_open_surfaces",
+            ):
+                policy_files[name] = digest(Path(__file__).with_name(name + ".py"))
         if args.measured_object:
             from measured_object_layer import export_measured_object
 
@@ -251,6 +295,7 @@ def main():
                     sensor,
                     open_rows,
                     held_out,
+                    confirm_parts=bool(args.surface_review),
                 )
             policy_files["measured_object_layer"] = digest(
                 Path(__file__).with_name("measured_object_layer.py")

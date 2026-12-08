@@ -55,3 +55,15 @@ The optional observation layer is in `observed_object/`. The original vertex ind
 | `classes.json` and `objects.json` | Per-layer vocabulary, object name, source instance, and supported visible part names. |
 
 Use `semantic_id` for the whole-object display and `surface_semantic_id` to inspect measured parts. `object_name_id` and `instance_id` support an object query that returns all its parts. `source_frame` and `witness_frame` link each new point to two recorded observations. A scene without corroborating measurements produces an empty layer. The source map and registered camera streams must have a verifiable rigid correspondence for measured points to be exported into a transformed branch.
+
+## Review neighboring surfaces with raw RGB-D views
+
+```sh
+python tools/run_cpu_consensus.py --inputs scene-inputs.json --output surface-map --surface-review conservative --preserve-instance-ids --measured-object laptop
+```
+
+`--surface-review` enables accuracy review. Choose `conservative` to require additional camera or same-instance evidence before changing an established name. Choose `expanded` to accept more local geometric corrections on named surfaces. Both settings use two neighborhood scales, raw color and depth between the candidate and nearby points, and votes from distinct camera positions. A newly owned point must connect to an existing instance. Free-text terms from the source vocabulary participate in the review; the source class file travels with the output.
+
+Use `excluded_frames` for frames withheld from every stage. Use `surface_excluded_frames` for additional frames reserved specifically when comparing with an existing accuracy-review export. The receipt lists the independent raw frames used by each geometry branch. The CPU review reads existing predictions and recorded images and runs without GPU inference.
+
+When the measured object has an established visible part name, the surface pass can confirm additional depth samples seen from a consistent side of the object. For those samples, `semantic_id` displays the visible part, `object_name_id` retains the whole-object name, and `instance_id` links them to the original object. Inconsistent viewing directions leave the samples in `measured-evidence.ply` for inspection.
