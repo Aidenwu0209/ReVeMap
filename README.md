@@ -34,6 +34,8 @@ SAM3 worker 复用固定文本特征，并以 mmap/assign 降低权重加载的 
 
 [融合与补全优化](docs/quality-optimization.md)提供显式 `--instance-policy verified`：保守碎片合并、纯 mask 候选扩展及补全判定修复。十场固定输入的平均 PQ 从 25.7143% 到 26.2599%；合并步骤精确加速 57.10%，不代表全流程提速。默认仍为 `legacy`，轨迹与 TSDF 保持原实现。
 
+在已有开放地图上执行较重的 CPU 复核，可使用 [双模型 RGB-D 表面导出](docs/heavy-rgbd-review.md)。它用原始相机图核对开放标签，并把有几何支持的无编号点接到已观测实例。
+
 ## CPU 安装与最小示例
 
 需要 Python 3.11 或 3.12。以下示例不需要相机、GPU、模型权重或数据集。
