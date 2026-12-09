@@ -73,11 +73,11 @@ def test_nearby_color_boundary_splits_geometric_patches():
     assert graph.nnz == 0
 
 
-def test_portable_models_select_an_unseen_physical_room():
-    model = (
-        Path(__file__).resolve().parents[1]
-        / "src/revemap/resources/segment_graph_v1.zip"
-    )
+@pytest.mark.parametrize(
+    "file_name", ["segment_graph_v1.zip", "segment_graph_no_nodes_v1.zip"]
+)
+def test_portable_models_select_an_unseen_physical_room(file_name):
+    model = Path(__file__).resolve().parents[1] / "src/revemap/resources" / file_name
     with ZipFile(model) as archive:
         manifest = json.loads(archive.read("manifest.json"))
     scene = next(iter(manifest["folds"]))

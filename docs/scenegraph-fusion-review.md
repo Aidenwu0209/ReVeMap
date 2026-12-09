@@ -14,21 +14,29 @@ python tools/run_heavy_rgbd_review.py --inputs scene-inputs.json \
   --general-model /models/segformer-b2-ade --indoor-model /models/segformer-b4-scannet \
   --vision-python /opt/vision/bin/python --model-workers 2 --output cpu-surface
 
+python tools/run_segment_graph_review.py --surface cpu-surface \
+  --inputs scene-inputs.json --detections original-open-masks/detections.json \
+  --output graph-reviewed-map
+```
+
+The default export uses geometric neighborhood messages, the original camera masks and a calibration fitted without the author network. This avoids a separate weight download. To include the authors’ node predictions as an additional source, export their probabilities for the same surface and pass the resulting sidecar.
+
+```sh
 python tools/sgf_onnx_witness.py --map cpu-surface/map_labeled.ply \
   --classes cpu-surface/classes.json --model-dir /models/CVPR21/traced \
   --cameras registered-camera-centers.json --threads 1 --output sgf-evidence
 
 python tools/run_segment_graph_review.py --surface cpu-surface \
   --inputs scene-inputs.json --detections original-open-masks/detections.json \
-  --witness sgf-evidence/witness.json --output graph-reviewed-map
+  --witness sgf-evidence/witness.json --output graph-reviewed-with-author
 ```
 
-To run the graph review using ReVeMap’s surface and camera evidence alone, skip the second command and omit `--witness` in the last one. This variant uses the same calibration and records a null witness hash. On the original 142 maps, adding the author node probabilities improved project PQ by 0.0204 percentage points and pooled PQ by 0.0191. On the additional eight, omitting them raised project PQ from 55.2444% to 55.4449% and pooled PQ from 48.0615% to 48.1333%.
+With a witness the tool selects the calibration fitted with node evidence. Without one it records a null witness hash. Both choices use the same source-room split, tree sizes and acceptance thresholds. For a controlled test of missing probabilities with the author-trained bank held fixed, omit the witness and add `--calibration src/revemap/resources/segment_graph_v1.zip`. On the 142 original scans adding node probabilities to that fixed calibration raised project and pooled PQ by 0.0204 and 0.0191 percentage points. On the additional eight the differences were −0.2005 and −0.0718.
 
 Use `--frames views.json` on the first command to reproduce a saved set of camera frames. The witness accepts either registered camera poses or a JSON object with metric `centers_m` and a three-vector `up`, in the map's coordinate system. Repeat `--cameras` for a second registered stream. The last command uses the detector’s original per-frame masks, their receipts, and registered trajectories for the same recording. Set `scene` in the input manifest when the sensor filename differs from the detector scene name. The default camera budget for this stage is 32 for ScanNet and 48 for Orbbec. The upstream evidence packet records hashes of the sensor and registration files. The output includes the reviewed PLY, the original class table and a receipt of the input hashes, independent position groups, chosen calibration model, word edits and new attachments. [Surface review input format](heavy-rgbd-review.md)
 
 ## Interpretation
 
-The bundled two ensembles were fitted on proposals from 12 designated ScanNet development captures. Three room-disjoint folds supply predictions for those rooms, including other takes of the same room. Other captures use the pair fitted on all 12. Running inference on a new recording requires the map and its measured observations. Source records used in the benchmark have been examined in earlier rounds. The measured benefit therefore applies to these paired replays.
+Each bundled calibration contains two ensembles fitted on proposals from the same 12 designated ScanNet development captures. Three room-disjoint folds supply predictions for those rooms, including other takes of the same room. Other captures use the pair fitted on all 12. Running inference on a new recording requires the map and its measured observations. Source records used in the benchmark have been examined in earlier rounds. The measured benefit therefore applies to these paired replays.
 
-On the 142-scene R8 stable parent, matched reference-point accuracy rose from 82.8751% to 83.0839%, and project / pooled COCO-style PQ from 46.4131% / 41.5722% to 46.5626% / 41.9566%. Across eight further scans the same measures went from 83.3634% to 83.3849% and from 55.3226% / 47.1196% to 55.2444% / 48.0615%. These are paired map-export comparisons on fixed upstream predictions. Across all 158 maps every previously open-labeled vertex kept its literal word, all original positive IDs remained intact, and door IoU was unchanged. Separate optional query paths use measured floor and object-part relations and past-only evidence for re-identification. [Relationship export](observed-relations.md) · [Temporal object query](temporal-object-query.md)
+On the 142-scene R8 stable parent the default export raised matched reference-point accuracy from 82.8751% to 83.0890%, and project / pooled COCO-style PQ from 46.4131% / 41.5722% to 46.5803% / 42.0119%. Across eight further scans the same measures went from 83.3634% to 83.4367% and from 55.3226% / 47.1196% to 55.4796% / 48.1948%. Using the author network and its own calibration produced 46.5626% / 41.9566% on the original maps and 55.2444% / 48.0615% on the additional maps. These are paired map-export comparisons on fixed upstream predictions. Across all 158 maps every previously open-labeled vertex kept its literal word, all original positive IDs remained intact, and door IoU was unchanged. Separate optional query paths use measured floor and object-part relations and past-only evidence for re-identification. [Relationship export](observed-relations.md) · [Temporal object query](temporal-object-query.md)

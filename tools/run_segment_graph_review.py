@@ -220,8 +220,7 @@ def main():
     parser.add_argument(
         "--calibration",
         type=Path,
-        default=Path(__file__).resolve().parents[1]
-        / "src/revemap/resources/segment_graph_v1.zip",
+        help="Override the bundled calibration selected for the available node evidence",
     )
     parser.add_argument(
         "--views",
@@ -259,7 +258,14 @@ def main():
         raise ValueError(
             "Specify scene in the input manifest when the camera archive has a different name"
         )
-    bank, fold = forest_bank(args.calibration, scene)
+    model_name = (
+        "segment_graph_v1.zip" if args.witness else "segment_graph_no_nodes_v1.zip"
+    )
+    calibration = (
+        args.calibration
+        or Path(__file__).resolve().parents[1] / "src/revemap/resources" / model_name
+    )
+    bank, fold = forest_bank(calibration, scene)
     cut = int(cfg.get("primary_vertices", len(vertices)))
     pos = np.array(coordinates(vertices), copy=True)
     if not 0 < cut <= len(pos):
@@ -328,7 +334,7 @@ def main():
             vocabulary_source="upstream open map",
             detections_sha256=digest(args.detections),
             witness_sha256=receipt["output_sha256"],
-            calibration_sha256=digest(args.calibration),
+            calibration_sha256=digest(calibration),
             model_fold=fold,
             frames=votes["frames"],
             independent_position_groups=votes["groups"],
