@@ -165,3 +165,45 @@ def test_revisits_are_visible_only_after_confirmation_until_withdrawal(tmp_path)
     m["frames"][3]["revisits"][0]["witnesses"][0]["earlier_frame"] = 31
     with pytest.raises(ValueError):
         reseal()
+
+
+
+def test_registered_neighborhood_requires_two_real_neighbors_at_both_instants(tmp_path):
+    path, seal = example(tmp_path)
+    m = json.loads(path.read_text())
+    first, second = m["frames"][1], m["frames"][3]
+    for row, ids in ((first, [3, 4]), (second, [5, 6])):
+        sample = row["updates"][0]
+        row["updates"].extend(dict(sample, track_id=i) for i in ids)
+    witness = dict(method="registered_neighborhood", earlier_frame=1, later_frame=3,
+                   pose_inliers=36, forward=.96, reverse=.91,
+                   neighbors=[dict(earlier_track=3, later_track=5, forward=.92, reverse=.95),
+                              dict(earlier_track=4, later_track=6, forward=.98, reverse=.97)])
+    event = dict(status="confirmed", method="registered_neighborhood", earlier_track=1,
+                 later_track=2, witnesses=[witness])
+    second["revisits"] = [event]
+
+    def read_sealed():
+        path.write_text(json.dumps(m))
+        seal["memory_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        (tmp_path / "result.json").write_text(json.dumps(seal))
+        return load_memory(path, scene="room", observed_map_sha256=seal["observed_map_sha256"])
+
+    loaded = read_sealed()
+    away = query_at(loaded, frame_id=2, track_id=1)["objects"][0]
+    returned = query_at(loaded, frame_id=3, track_id=1)["objects"][0]
+    assert away["visibility"] == returned["visibility"] == "last_seen"
+    assert "revisit_evidence" not in away
+    assert returned["revisit_evidence"][0]["linked_last_seen"]["frame_id"] == 3
+    witness["neighbors"][0]["earlier_track"] = 5
+    with pytest.raises(ValueError, match="independent observed neighbors"):
+        read_sealed()
+    witness["neighbors"][0]["earlier_track"] = 4
+    with pytest.raises(ValueError, match="independent observed neighbors"):
+        read_sealed()
+    event["method"] = witness["method"] = "registered_surface_features"
+    witness.update(object_matches=7, context_matches=10)
+    assert read_sealed()["scene"] == "room"
+    witness["context_matches"] = 8
+    with pytest.raises(ValueError, match="object or context"):
+        read_sealed()

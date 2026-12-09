@@ -36,6 +36,8 @@ SAM3 worker 复用固定文本特征，并以 mmap/assign 降低权重加载的 
 
 在已有开放地图上执行较重的 CPU 复核，可使用 [双模型 RGB-D 表面导出](docs/heavy-rgbd-review.md)。它用原始相机图核对开放标签，并把有几何支持的无编号点接到已观测实例。
 
+新增的 CPU 场景图复核把几何表面、多机位掩膜和 SceneGraphFusion 的节点概率结合起来，对已有词和实例归属做第二次判断。物体关系查询和离场记忆可独立启用。[运行场景图复核](docs/scenegraph-fusion-review.md) · [查询受支持的关系](docs/observed-relations.md) · [回查离场物体](docs/temporal-object-query.md)
+
 ## CPU 安装与最小示例
 
 需要 Python 3.11 或 3.12。以下示例不需要相机、GPU、模型权重或数据集。

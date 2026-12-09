@@ -106,6 +106,11 @@ def main():
         type=Path,
         help="Optional paired reference for fitting local surface anchors; must share coordinates, point order and vocabulary with the base map",
     )
+    parser.add_argument(
+        "--save-fusion-evidence",
+        action="store_true",
+        help="Keep the registered RGB-D observations for the optional scene-graph export",
+    )
     args = parser.parse_args()
     if min(args.threads_per_model, args.max_views) < 1:
         parser.error("Camera and thread counts must be positive")
@@ -282,6 +287,10 @@ def main():
                     if anchor_vertices is not None
                     else None
                 )
+                if args.save_fusion_evidence and anchors is None:
+                    anchors = anchored_model(
+                        vertices, classes, native, evidence["general"]
+                    )
                 words, owners = review(
                     vertices,
                     classes,
@@ -324,6 +333,33 @@ def main():
             indoor_precision=args.indoor_precision,
             seconds=time.monotonic() - start,
         )
+        if args.save_fusion_evidence:
+            measurements = {
+                "general": evidence["general"],
+                "indoor": evidence["indoor"],
+                "anchors": anchors,
+            }
+            arrays = {
+                f"{group}_{key}": value
+                for group, items in measurements.items()
+                for key, value in items.items()
+                if group != "indoor"
+                or key not in {"inverse", "occupancy", "xyz", "rgb"}
+            }
+            packet = stage / "surface_observations.npz"
+            np.savez_compressed(packet, **arrays)
+            receipt["surface_evidence_sha256"] = digest(packet)
+            receipt["surface_sensor_sha256"] = digest(sensor)
+            receipt["native_classes_sha256"] = digest(checked("native_classes"))
+            receipt["registered_inputs_sha256"] = {
+                key: digest(checked(key))
+                for key in (
+                    "primary_trajectory",
+                    "secondary_trajectory",
+                    "registered_primary_map",
+                )
+                if key in cfg
+            }
         for name, model, _, _ in models:
             receipt[name + "_model"] = {
                 p.name: digest(p)

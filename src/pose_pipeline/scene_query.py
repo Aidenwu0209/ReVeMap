@@ -7,7 +7,7 @@ import re
 
 from .scene_graph import _label, _validate_graph, query_graph
 
-RELATIONS = {"near", "above", "below", "inside", "contains", "supported_by", "nearest", "higher_than", "lower_than"}
+RELATIONS = {"near", "above", "below", "inside", "contains", "supported_by", "nearest", "higher_than", "lower_than", "part_of", "has_part", "same_device", "selective_near", "confirmed_near"}
 SCHEMA = "revemap.scene_query.v1"
 PLURALS = {"chairs": "chair", "tables": "table", "monitors": "monitor", "books": "book",
            "bottles": "bottle", "cups": "cup", "cabinets": "cabinet", "lamps": "lamp",
@@ -73,6 +73,12 @@ def parse_question(question):
                 if tail:
                     target = label_text(tail)
                 continue
+            match = re.fullmatch(r"(.+?)的(?:哪些)?(?:部件|组成部分)(.*)", part)
+            if match:
+                ref, tail = match.groups()
+                conditions.append({"relation": "part_of", "reference": reference_text(ref)})
+                target = label_text(tail) if tail.strip() else None
+                continue
             match = re.fullmatch(r"(.+?)(包围盒里面|包围盒包含|包围盒内|附近|旁边|上方|下方|最近|上面|上(?=的|有|放|摆|是|$)|支撑(?=的))(.*)", part)
             if match:
                 ref, relation, tail = match.groups()
@@ -97,7 +103,7 @@ def parse_question(question):
         parts = re.split(r"\s+and\s+", text)
         target = None
         for index, part in enumerate(parts):
-            match = re.fullmatch(r"(.*?)\b(near|above|below|inside|higher than|lower than|nearest to|supported by|resting on|on top of|on)\s+(.+)", part)
+            match = re.fullmatch(r"(.*?)\b(reliably near|observed near|near|above|below|inside|part of|has part|on the same device as|higher than|lower than|nearest to|supported by|resting on|on top of|on)\s+(.+)", part)
             if match:
                 prefix, relation, ref = match.groups()
                 if prefix.strip():
@@ -108,6 +114,10 @@ def parse_question(question):
                     relation = "supported_by"
                 elif relation in ("higher than", "lower than"):
                     relation = relation.replace(" ", "_")
+                elif relation in ("reliably near", "observed near"):
+                    relation = "selective_near" if relation == "reliably near" else "confirmed_near"
+                elif relation in ("part of", "has part", "on the same device as"):
+                    relation = {"part of": "part_of", "has part": "has_part", "on the same device as": "same_device"}[relation]
                 elif relation == "nearest to":
                     relation = "nearest"
                 conditions.append({"relation": relation, "reference": reference_text(ref)})
@@ -160,11 +170,18 @@ def execute_query(graph, *, question=None, plan=None):
     except UnsupportedQuery as error:
         return {**base, "status": "unsupported", "reason": "unsupported_question", "answer": str(error)}
     base['query'] = plan
-    selected = set(query_graph(graph, label=plan['label'])['endpoint_ids'])
+    part_query = any(c["relation"] in ("part_of", "has_part", "same_device") for c in plan["conditions"])
+    if part_query:
+        base["count_scope"] = "graph_endpoints_including_observed_parts"
+    selected = set(query_graph(graph, label=plan['label'], include_parts=part_query)['endpoint_ids'])
     evidence, resolved = [], []
     for condition in plan['conditions']:
         reference = condition['reference']
-        matches = ([nodes[reference['instance_id']]] if reference.get('instance_id') in nodes else []) if 'instance_id' in reference else query_graph(graph, label=reference['label'])['objects']
+        if "instance_id" in reference:
+            matches = [nodes[reference["instance_id"]]] if reference["instance_id"] in nodes else []
+        else:
+            matches = query_graph(graph, label=reference["label"],
+                                  include_parts=condition["relation"] in ("has_part", "same_device"))["objects"]
         if not matches:
             return {**base, "status": "unknown", "reason": "reference_not_found", "answer": "当前地图未找到参考对象，无法判断。", "reference": reference}
         if len(matches) > 1:
@@ -183,13 +200,17 @@ def execute_query(graph, *, question=None, plan=None):
                 evidence.extend({'instance_id': i, 'reference_id': oid, 'centroid_distance_m': distances[i]} for i in sorted(selected))
             continue
         result = query_graph(graph, relation=relation, reference_id=oid)
+        if result.get("reason") == "observed_graph_required":
+            return {**base, "status": "unknown", "reason": "observed_graph_required",
+                    "answer": "该查询需要使用已融合多视角观测的关系图。"}
         if result.get('reason') == 'world_up_required':
             return {**base, 'status': 'unknown', 'reason': 'world_up_required', 'answer': '未确定地图的向上方向，不能判断上方或下方关系。'}
         selected.intersection_update(result['endpoint_ids'])
         evidence.extend(result['evidence'])
     ids = sorted(selected)
     evidence = [e for e in evidence if e.get('instance_id') in selected or e.get('source') in selected or e.get('target') in selected]
-    identifiers = [f"实测区域 R{nodes[i]['region_id']}（图节点 {i}）" if nodes[i].get("endpoint_kind") == "observation_region"
+    identifiers = [f"部件 {i}（所属物体 #{nodes[i]['parent_instance_id']}）" if nodes[i].get("endpoint_kind") == "observed_part"
+                   else f"实测区域 R{nodes[i]['region_id']}（图节点 {i}）" if nodes[i].get("endpoint_kind") == "observation_region"
                    else f"#{i}" for i in ids]
     answer = f"当前地图检测到符合条件的对象 {len(ids)} 个。" if plan['operation'] == 'count' else ("匹配对象：" + "、".join(identifiers) if ids else "当前地图未找到符合条件的对象。")
     from .graph_regions import endpoint_ids

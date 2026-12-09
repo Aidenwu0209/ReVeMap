@@ -63,6 +63,7 @@ def attach(graph, records, unassigned):
 
 
 def endpoint_ids(nodes):
-    return {"endpoint_ids": [n["instance_id"] for n in nodes],
-            "instance_ids": [n["instance_id"] for n in nodes if n.get("endpoint_kind") != "observation_region"],
+    parts = [n["instance_id"] for n in nodes if n.get("endpoint_kind") == "observed_part"]
+    return {**({"part_endpoint_ids": parts} if parts else {}), "endpoint_ids": [n["instance_id"] for n in nodes],
+            "instance_ids": [n["instance_id"] for n in nodes if n.get("endpoint_kind", "map_instance") == "map_instance"],
             "region_ids": [n["region_id"] for n in nodes if n.get("endpoint_kind") == "observation_region"]}

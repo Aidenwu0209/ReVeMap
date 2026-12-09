@@ -40,7 +40,7 @@ where = ["src"]
 include = ["revemap*", "pose_pipeline*", "reconstruction*"]
 
 [tool.setuptools.package-data]
-revemap = ["resources/*.json"]
+revemap = ["resources/*.json", "resources/segment_graph_v1.zip"]
 pose_pipeline = ["live_gui.html", "device_gui.html", "scene_query_ui.js", "surface_viewer.js"]
 
 [tool.pytest.ini_options]

@@ -16,3 +16,5 @@ The scene-input manifest uses the existing CPU review fields `sensor`, `map`, `c
 The default selects up to 24 views spread across registered camera positions; use `--max-views 36` for a longer recording. To reproduce an evaluated camera set, pass `--frames views.json` with a list of frame numbers. The indoor model uses alternating frames in that list. The default image workers use two CPU threads per model. `--model-workers 2` executes both models concurrently. Their memory use overlaps. The evaluated indoor checkpoint uses CPU bfloat16. `--indoor-precision float32` is available for other CPUs.
 
 The new directory contains `map_labeled.ply`, the original open vocabulary in `classes.json`, and `receipt.json` with model and map checksums and the camera IDs. The optional live keyboard overlay was evaluated separately from this static export.
+
+Use the same map and recorded cameras to [build the optional relationship graph](observed-relations.md).

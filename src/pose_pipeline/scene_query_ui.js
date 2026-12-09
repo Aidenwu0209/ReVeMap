@@ -190,7 +190,13 @@
         for(const revisit of item.revisit_evidence||[]){
           const link=document.createElement('button');
           link.type='button';
-          link.textContent=T('查看多视角验证的关联轨迹','View track linked by multiple views')
+          const evidence=revisit.witnesses?.[0]?.method;
+          const label=evidence==='registered_neighborhood'
+            ?T('查看邻近物体佐证的轨迹','View track matched by neighboring objects')
+            :evidence==='registered_surface_features'
+              ?T('查看物体及背景特征佐证的轨迹','View track matched by object and context features')
+              :T('查看多视角验证的关联轨迹','View track linked by multiple views');
+          link.textContent=label
             +' #'+revisit.linked_track_id+' · '+T('最后见于帧 ','last seen at frame ')+revisit.linked_last_seen.frame_id;
           link.onclick=()=>{el('memoryTrack').value=String(revisit.linked_track_id);timeline.requestSubmit();};
           section.appendChild(link);

@@ -452,16 +452,25 @@ def _validate_graph(graph):
     if graph.get("world_up") is not None:
         _basis(graph["world_up"])
     successors = {oid: set() for oid in nodes}
+    part_parents = {}
     for edge in graph.get("edges", []):
         source, target, relation = edge.get("source"), edge.get("target"), edge.get("relation")
         if type(source) is not int or type(target) is not int or source not in nodes or target not in nodes or source == target:
             raise ValueError("graph edge requires two distinct existing instances")
-        if relation not in ("near", "above", "supported_by", "contains") or edge.get("symmetric") is not (relation == "near"):
+        if relation not in ("near", "above", "supported_by", "contains", "part_of") or edge.get("symmetric") is not (relation == "near"):
             raise ValueError("invalid graph relation or symmetry")
+        if relation == "part_of":
+            if (source in part_parents or nodes[source].get("endpoint_kind") != "observed_part"
+                    or nodes[target].get("endpoint_kind", "map_instance") != "map_instance"
+                    or nodes[source].get("parent_instance_id") != target):
+                raise ValueError("Measured parts require exactly one consistent physical owner")
+            part_parents[source] = target
         if relation in ("above", "supported_by"):
             if graph.get("world_up") is None:
                 raise ValueError("vertical graph relations require world_up")
             successors[source].add(target)
+    if {i for i, n in nodes.items() if n.get("endpoint_kind") == "observed_part"} != set(part_parents):
+        raise ValueError("Measured part endpoint missing its physical owner edge")
     # Iterative topological validation also handles long support chains without
     # recursion-depth failures. Symmetric near cycles are valid and excluded.
     incoming = dict.fromkeys(nodes, 0)
@@ -482,7 +491,7 @@ def _validate_graph(graph):
     return nodes
 
 
-def query_graph(graph, *, label=None, nearest_to=None, relation=None, reference_id=None):
+def query_graph(graph, *, label=None, nearest_to=None, relation=None, reference_id=None, include_parts=False):
     """Query labels/names or measured relations; never invent missing objects."""
     nodes = _validate_graph(graph)
     if label is not None and (not isinstance(label, str) or not label.strip()):
@@ -491,20 +500,31 @@ def query_graph(graph, *, label=None, nearest_to=None, relation=None, reference_
         raise ValueError("nearest and relation queries are mutually exclusive")
     if reference_id is not None and relation is None:
         raise ValueError("reference_id is only valid with a relation query")
-    if relation not in (None, "near", "above", "below", "supported_by", "contains", "inside", "higher_than", "lower_than"):
+    if relation not in (None, "near", "above", "below", "supported_by", "contains", "inside", "higher_than", "lower_than", "part_of", "has_part", "same_device", "selective_near", "confirmed_near"):
         raise ValueError("unsupported relation")
     selected = [n for n in nodes.values() if label is None or _label(label) in
                 {_label(n["label"]), _label(n["name"]) if n["name"] else None}]
+    if not include_parts and relation not in ("part_of", "has_part", "same_device"):
+        selected = [n for n in selected if n.get("endpoint_kind") != "observed_part"]
     reason, evidence = None, []
     reference = nearest_to if nearest_to is not None else reference_id
     if reference is not None and (isinstance(reference, bool) or not isinstance(reference, int) or reference not in nodes):
         raise ValueError("reference instance does not exist")
     if relation is not None and reference is None:
         raise ValueError("relation queries require reference_id")
-    if relation in ("above", "below", "supported_by", "higher_than", "lower_than") and graph["world_up"] is None:
+    if ((relation == "selective_near" and "selective_near_policy" not in graph)
+            or (relation == "confirmed_near" and "surface_relation_observations" not in graph)):
+        selected, reason = [], "observed_graph_required"
+    elif relation in ("above", "below", "supported_by", "higher_than", "lower_than") and graph["world_up"] is None:
         selected, reason = [], "world_up_required"
     elif relation:
         matched = set()
+        if relation == "same_device":
+            parent = nodes[reference].get("parent_instance_id", reference)
+            siblings = {i for i, n in nodes.items() if n.get("parent_instance_id") == parent}
+            if siblings:
+                matched.update((siblings | {parent}) - {reference})
+                evidence.extend(e for e in graph["edges"] if e["relation"] == "part_of" and e["target"] == parent)
         if relation in ("higher_than", "lower_than"):
             basis = _basis(graph["world_up"])
             ref_bounds = _query_bounds(nodes[reference], basis)
@@ -519,9 +539,13 @@ def query_graph(graph, *, label=None, nearest_to=None, relation=None, reference_
                 if detail:
                     matched.add(oid)
                     evidence.append({"source": oid, "target": reference, "relation": relation, **detail})
-        stored_relation = {"below": "above", "inside": "contains", "higher_than": "above", "lower_than": "above"}.get(relation, relation)
-        reverse = relation in ("below", "inside", "lower_than")
+        stored_relation = {"below": "above", "inside": "contains", "higher_than": "above", "lower_than": "above", "has_part": "part_of", "selective_near": "near", "confirmed_near": "near"}.get(relation, relation)
+        reverse = relation in ("below", "inside", "lower_than", "has_part")
         for edge in graph["edges"]:
+            if relation == "selective_near" and not edge.get("selective_near"):
+                continue
+            if relation == "confirmed_near" and edge.get("view_evidence", {}).get("positions", 0) < 2:
+                continue
             if edge["relation"] != stored_relation:
                 continue
             source, target = (edge["target"], edge["source"]) if reverse else (edge["source"], edge["target"])
@@ -581,7 +605,7 @@ def add_commands(commands):
     query.add_argument("--label")
     group = query.add_mutually_exclusive_group()
     group.add_argument("--nearest-to", type=int)
-    group.add_argument("--relation", choices=("near", "above", "below", "supported_by", "contains", "inside", "higher_than", "lower_than"))
+    group.add_argument("--relation", choices=("near", "above", "below", "supported_by", "contains", "inside", "higher_than", "lower_than", "part_of", "has_part", "same_device", "selective_near", "confirmed_near"))
     group.add_argument("--question")
     group.add_argument("--query-json", type=Path)
     query.add_argument("--reference-id", type=int)

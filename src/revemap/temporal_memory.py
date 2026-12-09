@@ -105,7 +105,33 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
             if change["status"] != "confirmed" or pair in active_links:
                 raise ValueError("Invalid revisit state transition")
             witnesses = change["witnesses"]
-            if len(witnesses) != 2 or observed_frames[a] & observed_frames[b]:
+            if observed_frames[a] & observed_frames[b]:
+                raise ValueError("A revisit cannot join coexisting tracks")
+            if change.get("method") in ("registered_neighborhood", "registered_surface_features"):
+                if len(witnesses) != 1:
+                    raise ValueError("A neighborhood revisit needs a registered frame pair")
+                witness = witnesses[0]
+                if witness.get("method") != change["method"]:
+                    raise ValueError("Revisit witness differs from its evidence type")
+                source, current = witness["earlier_frame"], witness["later_frame"]
+                if (source not in observed_frames[a] or current not in observed_frames[b]
+                        or source >= current or current != frame or witness.get("pose_inliers", 0) < 20):
+                    raise ValueError("Neighborhood revisit refers to unobserved camera evidence")
+                if change["method"] == "registered_surface_features":
+                    if witness.get("object_matches", 0) < 6 or witness.get("context_matches", 0) < 10:
+                        raise ValueError("Revisit lacks measured object or context features")
+                    active_links.add(pair)
+                    continue
+                anchors = witness["neighbors"]
+                left = [w["earlier_track"] for w in anchors]
+                right = [w["later_track"] for w in anchors]
+                if (len(anchors) != 2 or len(set([a] + left)) != 3 or len(set([b] + right)) != 3
+                        or any(source not in observed_frames.get(i, set()) for i in left)
+                        or any(current not in observed_frames.get(i, set()) for i in right)):
+                    raise ValueError("Neighborhood revisit needs two independent observed neighbors")
+                active_links.add(pair)
+                continue
+            if len(witnesses) != 2:
                 raise ValueError("Revisit requires independent non-coincident track histories")
             earlier = [w["earlier_frame"] for w in witnesses]
             later = [w["later_frame"] for w in witnesses]
