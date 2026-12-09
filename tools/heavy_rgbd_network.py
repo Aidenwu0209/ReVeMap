@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
@@ -38,6 +39,10 @@ def main():
         with Image.open(path) as source:
             rgb = source.convert("RGB")
             array = np.array(rgb.resize((448, 448), Image.Resampling.BILINEAR))
+        # Pre-resized images retain the registered full-frame dimensions for projection.
+        height, width = row.get("source_shape", (rgb.height, rgb.width))
+        if min(height, width) < 2:
+            raise ValueError(f"Invalid registered image dimensions for {path}")
         image = (
             torch.from_numpy(array).permute(2, 0, 1)[None].float() / 255 - mean
         ) / std
@@ -48,7 +53,7 @@ def main():
             logits = model(pixel_values=image).logits
         scores = F.interpolate(
             logits.float(),
-            size=(rgb.height // 2, rgb.width // 2),
+            size=(height // 2, width // 2),
             mode="bilinear",
             align_corners=False,
         )
