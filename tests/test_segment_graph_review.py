@@ -14,6 +14,7 @@ from run_segment_graph_review import (
     checked,
     consistent_owners,
     forest_bank,
+    read_node_evidence,
     restore_open_terms,
 )
 from segment_fusion import geometric_segments
@@ -96,3 +97,13 @@ def test_mismatched_evidence_receipt_is_rejected(tmp_path):
     source.write_bytes(b"another scene")
     with pytest.raises(ValueError, match="Checksum mismatch"):
         checked(source, "0" * 64)
+
+
+def test_checkpoint_is_optional_and_stale_sidecars_still_fail(tmp_path):
+    metadata, net = read_node_evidence(None, {"map_sha256": "current"})
+    assert metadata["output_sha256"] is None and not metadata["classes"]
+    assert net["node_ids"].size == 0 and net["node_prob"].shape == (0, 0)
+    path = tmp_path / "witness.json"
+    path.write_text(json.dumps({"map_sha256": "previous", "classes_sha256": "words"}))
+    with pytest.raises(ValueError, match="another map"):
+        read_node_evidence(path, {"map_sha256": "current", "classes_sha256": "words"})

@@ -6,7 +6,7 @@ The method groups adjacent 4 cm cells into patches using color and surface norma
 
 ## Run from a checkout
 
-Install the map-side requirements with `python -m pip install -e ".[cpu-surface]" onnxruntime`. Use the existing vision environment for the two RGB networks. Extract the authors’ 2021 traced ONNX model directory locally. Use fresh output directories for each command.
+Install the map-side requirements with `python -m pip install -e ".[cpu-surface]"`. Use the existing vision environment for the two RGB networks. To include the original network, install `onnxruntime` and extract the authors’ 2021 traced ONNX model directory locally. Use fresh output directories for each command.
 
 ```sh
 python tools/run_heavy_rgbd_review.py --inputs scene-inputs.json \
@@ -22,6 +22,8 @@ python tools/run_segment_graph_review.py --surface cpu-surface \
   --inputs scene-inputs.json --detections original-open-masks/detections.json \
   --witness sgf-evidence/witness.json --output graph-reviewed-map
 ```
+
+To run the graph review using ReVeMap’s surface and camera evidence alone, skip the second command and omit `--witness` in the last one. This variant uses the same calibration and records a null witness hash. On the original 142 maps, adding the author node probabilities improved project PQ by 0.0204 percentage points and pooled PQ by 0.0191. On the additional eight, omitting them raised project PQ from 55.2444% to 55.4449% and pooled PQ from 48.0615% to 48.1333%.
 
 Use `--frames views.json` on the first command to reproduce a saved set of camera frames. The witness accepts either registered camera poses or a JSON object with metric `centers_m` and a three-vector `up`, in the map's coordinate system. Repeat `--cameras` for a second registered stream. The last command uses the detector’s original per-frame masks, their receipts, and registered trajectories for the same recording. Set `scene` in the input manifest when the sensor filename differs from the detector scene name. The default camera budget for this stage is 32 for ScanNet and 48 for Orbbec. The upstream evidence packet records hashes of the sensor and registration files. The output includes the reviewed PLY, the original class table and a receipt of the input hashes, independent position groups, chosen calibration model, word edits and new attachments. [Surface review input format](heavy-rgbd-review.md)
 

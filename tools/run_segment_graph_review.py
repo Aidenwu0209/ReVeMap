@@ -52,6 +52,28 @@ def read_surface(directory):
     return PlyData.read(p, mmap=False), read(c), receipt, parts
 
 
+def read_node_evidence(path, source):
+    if path is None:
+        return {"classes": [], "output_sha256": None}, {
+            "node_ids": np.empty(0, dtype="i4"),
+            "node_prob": np.empty((0, 0), dtype="f4"),
+        }
+    receipt = read(path)
+    if (
+        receipt["map_sha256"] != source["map_sha256"]
+        or receipt["classes_sha256"] != source["classes_sha256"]
+    ):
+        raise ValueError(
+            "SceneGraphFusion witness belongs to another map or vocabulary"
+        )
+    with np.load(
+        checked(path.with_suffix(".npz"), receipt["output_sha256"]),
+        allow_pickle=False,
+    ) as z:
+        network = {k: z[k] for k in ("node_ids", "node_prob")}
+    return receipt, network
+
+
 def forest_bank(path, scene):
     with ZipFile(path) as archive:
         manifest = json.loads(archive.read("manifest.json"))
@@ -193,8 +215,7 @@ def main():
     parser.add_argument(
         "--witness",
         type=Path,
-        required=True,
-        help="SceneGraphFusion probability sidecar JSON for this exact map",
+        help="Optional SceneGraphFusion probability sidecar for this exact map",
     )
     parser.add_argument(
         "--calibration",
@@ -229,19 +250,7 @@ def main():
     def registration(name):
         return checked(root / cfg[name], source["registered_inputs_sha256"][name])
 
-    receipt = read(args.witness)
-    if (
-        receipt["map_sha256"] != source["map_sha256"]
-        or receipt["classes_sha256"] != source["classes_sha256"]
-    ):
-        raise ValueError(
-            "SceneGraphFusion witness belongs to another map or vocabulary"
-        )
-    with np.load(
-        checked(args.witness.with_suffix(".npz"), receipt["output_sha256"]),
-        allow_pickle=False,
-    ) as z:
-        network = {k: z[k] for k in ("node_ids", "node_prob")}
+    receipt, network = read_node_evidence(args.witness, source)
     ds = read(args.detections)
     scene = str(ds["scene"])
     if cfg.get("scene", scene) != scene or receipt.get("scene", scene) != scene:
