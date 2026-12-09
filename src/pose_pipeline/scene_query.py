@@ -11,7 +11,7 @@ RELATIONS = {"near", "above", "below", "inside", "contains", "supported_by", "ne
 SCHEMA = "revemap.scene_query.v1"
 PLURALS = {"chairs": "chair", "tables": "table", "monitors": "monitor", "books": "book",
            "bottles": "bottle", "cups": "cup", "cabinets": "cabinet", "lamps": "lamp",
-           "doors": "door", "windows": "window", "sofas": "sofa", "beds": "bed",
+           "doors": "door", "windows": "window", "sofas": "sofa", "beds": "bed", "shelves": "shelf",
            "laptops": "laptop", "boxes": "box", "curtains": "curtain", "cameras": "camera", "tripods": "tripod"}
 CN_RELATIONS = {"附近": "near", "旁边": "near", "上方": "above", "下方": "below",
                 "包围盒内": "inside", "包围盒里面": "inside", "包围盒包含": "inside",

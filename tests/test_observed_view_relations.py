@@ -3,7 +3,7 @@ import pytest
 
 from pose_pipeline.near_evidence import annotate_near
 from pose_pipeline.scene_graph import build_graph, query_graph
-from pose_pipeline.scene_query import execute_query
+from pose_pipeline.scene_query import execute_query, parse_question
 from pose_pipeline.view_relations import add_measured_parts, surface_relations
 from pose_pipeline.observed_floor_region import add_observed_floor
 
@@ -42,6 +42,19 @@ def test_independent_near_and_selective_queries_keep_ordinary_edge():
         execute_query(fused, question="find laptops reliably near #5")["instance_ids"]
         == selected
     )
+
+
+def test_irregular_shelves_in_selective_near_query():
+    _, xyz, ids = fixture()
+    owners = np.where(ids == 3, 27, 20)
+    graph = build_graph(xyz, owners, owners, {"0": "unknown", "20": "desk", "27": "shelf"})
+    graph["selective_near_policy"] = {"threshold": 0.6}
+    for edge in graph["edges"]:
+        if edge["relation"] == "near":
+            edge["selective_near"] = True
+    question = "find shelves reliably near #20"
+    assert execute_query(graph, question=question)["instance_ids"] == [27]
+    assert parse_question("find curves reliably near #20")["label"] == "curves"
 
 
 def test_open_parts_have_one_owner_and_do_not_increase_physical_ids():
