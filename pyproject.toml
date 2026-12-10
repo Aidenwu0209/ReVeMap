@@ -58,5 +58,6 @@ pythonpath = ["src"]
     "tools/natural_semantics.py",
     "tools/observed_color_guard.py",
     "tools/render_observed_camera.py",
+    "tools/render_registered_map.py",
     "tools/retain_witnessed_doors.py",
 ]
