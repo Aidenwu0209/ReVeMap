@@ -56,3 +56,10 @@ python tools/run_instance_fragment_review.py \
 ```
 
 Open the resulting `map_labeled.ply` in the instance view. The receipt records how many vertices changed physical ownership and which old IDs were retired. Adjacent chairs can still merge when no camera observation separates them. The output carries the input coordinates, colors and open semantic names.
+
+
+### Reconcile connected components of an existing map
+
+For an already refined map, run the same command with `--method consensus` and a new `--output` directory. The inputs are the actual RGB-D voxel grid, additional-camera labels, measured native owner votes and co-visible separation ledger from the command above. A 6.9 cm voxel graph groups nearby pieces of each supported word. A fragment can join an existing owner through native observations or close spatial overlap. Pairs seen as separate objects in one frame are protected. The output retains the full open dictionary and every per-point semantic name.
+
+The default consensus mode protects desk and device owners, including all other parts attached to the same physical instance. For the ScanNet assessment that also reviewed desk owners, use `--review-desk-owners`. When a PLY has later depth additions, the camera evidence must cover the original vertex prefix in its original order. An appended point can inherit an update within 5.5 cm if its previous word and owner agree with the updated surface.

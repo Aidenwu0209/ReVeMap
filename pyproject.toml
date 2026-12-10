@@ -59,5 +59,7 @@ pythonpath = ["src"]
     "tools/observed_color_guard.py",
     "tools/render_observed_camera.py",
     "tools/render_registered_map.py",
+    "tools/fit_registered_surface.py",
+    "tools/fit_supported_surface.py",
     "tools/retain_witnessed_doors.py",
 ]

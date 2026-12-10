@@ -27,3 +27,15 @@ The NPZ contains `vertex_index`, `semantic_id` and `instance_id`. Uncovered pixe
 For another scene, supply `cameras.json` with `map_sha`, a 3×3 or 4×4 pinhole intrinsic matrix `K`, and ordered `ranges` covering the complete PLY. Each range is `[first_vertex, end_exclusive, pose_name]`. In `frames`, each frame ID maps pose names to camera-to-world matrices in metres. Define a submap with `"submaps": {"instrument": {"recorded": "primary", "corrected": "registered_instrument", "on_missing": "skip"}}` and use `instrument` for its vertex range. A `skip` rule omits those vertices in frames without a valid correction. Set `on_missing` to `recorded` for ranges that can use their acquisition pose in those frames. Existing workshop packets use the built-in `device` rule with `primary`, `registered_primary` and `skip`. Ordinary ranges keep their recorded pose. The optional `--recorded-only` switch projects eligible submaps with their recorded pose. The normal mode verifies a frame’s reference raster SHA when supplied, including frames where the submap is omitted. The NPZ records how many vertices were skipped.
 
 An optional `frames/<frame>.npz` supplies aligned `depth_mm`. The z-buffer projects geometry 0.22–5.5 m from the camera onto pixel centres and their four immediate neighbours. A measured depth in (0.18, 10) m rejects a rendered surface when the difference exceeds the larger of 7.5 cm and 2% of the measurement. Pixels without measured depth retain the geometric projection. For RGB-only packets, include `rgb` in the frame NPZ or set `"shape": [height, width]` in the frame metadata or at the top level of `cameras.json`.
+
+
+## Fit a registered part surface
+
+These optional CPU commands fit a textured part supported by another surface, or estimate a free plane from individual depth samples. Both write metric XYZ, RGB, per-point camera support, distances to supported depth samples and the fitted plane to a new NPZ. Coordinates use the frame of the supplied anchors. Each part can retain its existing physical owner and open name when the geometry is attached to the map.
+
+```shell
+python tools/fit_supported_surface.py public-sources supported-part.npz
+python tools/fit_registered_surface.py public-sources free-plane-part.npz
+```
+
+Supply a `sources.json` manifest, N×3 anchor coordinates in metres and one NPZ per observation. The manifest names the `anchors`, the `anchor_segment`, and a `views` list with `file` and `segment` fields. Optional `anchors_sha`, `views[].sha256` and `views[].source_frame` fields record source integrity and frame identity. Each NPZ contains pinhole `K`, camera-to-world `pose` in the anchor frame, aligned `depth_m`, uint8 `rgb` and four masks. `body` covers the object, `direct` marks direct part evidence, `region` is its candidate surface and `support` covers the furniture holding the object. Both the anchor segment and the other registered segment supply observations. Render the fitted geometry using its own registered submap poses.

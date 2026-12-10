@@ -26,7 +26,9 @@ def arrays(path, names):
         return {name: data[name] for name in names}
 
 
-def validate(vertices, classes, geometry, fresh, measured, pairs):
+def validate(
+    vertices, classes, geometry, fresh, measured, pairs, *, allow_appended=False
+):
     required = {
         "x",
         "y",
@@ -71,12 +73,12 @@ def validate(vertices, classes, geometry, fresh, measured, pairs):
     if (
         cell.ndim != 1
         or cell.dtype.kind not in "iu"
-        or len(cell) != len(vertices)
+        or (len(cell) > len(vertices) if allow_appended else len(cell) != len(vertices))
         or locations.shape != (size, 3)
     ):
         raise ValueError("The evidence does not have one surface cell per vertex")
-    if len(vertices):
-        _, _, inv, xyz, _, _ = voxel_grid(vertices)
+    if len(cell):
+        _, _, inv, xyz, _, _ = voxel_grid(vertices[: len(cell)])
         if not np.array_equal(inv, cell) or not np.allclose(
             xyz, locations, rtol=0, atol=2e-5
         ):
@@ -139,9 +141,33 @@ def run(args):
     pairs = json.loads(args.relations.read_bytes())
     if "sha" in pairs and digests["observations"] != pairs["sha"]:
         raise ValueError("Ownership table and its camera relation ledger do not match")
-    validate(vertices, vocab, geometry, fresh, obs, pairs)
+    method = getattr(args, "method", "fragment")
+    # Camera voxels cover the original prefix for consensus. All map vertices retain
+    # the same vocabulary and coordinate validation, including later additions.
+    validate(
+        vertices,
+        vocab,
+        geometry,
+        fresh,
+        obs,
+        pairs,
+        allow_appended=method == "consensus",
+    )
     before = np.unique(vertices["instance_id"])
-    updated, audit = refine(vertices, vocab, geometry["inverse"], fresh, obs, pairs)
+    if method == "consensus":
+        from consensus_instance_review import refine_consensus
+
+        updated, audit = refine_consensus(
+            vertices,
+            vocab,
+            geometry["inverse"],
+            fresh,
+            obs,
+            pairs,
+            protect_devices=not getattr(args, "review_desk_owners", False),
+        )
+    else:
+        updated, audit = refine(vertices, vocab, geometry["inverse"], fresh, obs, pairs)
     vertices["instance_id"] = updated
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.output.parent) as stage:
@@ -151,6 +177,7 @@ def run(args):
         doc.write(map_path)
         shutil.copyfile(args.classes, output / "classes.json")
         record = dict(
+            method=method,
             inputs_sha256=digests,
             map_sha256=digest(map_path),
             classes_sha256=digests["classes"],
@@ -170,7 +197,7 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for field, label in [
-        ("map", "R10 map PLY"),
+        ("map", "Input labeled map PLY"),
         ("classes", "Open word vocabulary JSON"),
         ("cells", "4 cm surface grid NPZ"),
         ("fresh", "Additional RGB-D camera evidence NPZ"),
@@ -179,4 +206,15 @@ if __name__ == "__main__":
         ("output", "New output directory"),
     ]:
         parser.add_argument("--" + field, required=True, type=Path, help=label)
+    parser.add_argument(
+        "--method",
+        choices=("fragment", "consensus"),
+        default="fragment",
+        help="Existing fragment review or conservative connected-region consensus",
+    )
+    parser.add_argument(
+        "--review-desk-owners",
+        action="store_true",
+        help="Allow consensus refinement on existing desk and device owners",
+    )
     run(parser.parse_args())

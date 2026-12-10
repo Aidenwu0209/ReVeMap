@@ -75,3 +75,21 @@ def test_evidence_from_a_different_grid_fails():
     geom["inverse"] = geom["inverse"][::-1]
     with pytest.raises(ValueError, match="geometry and vertex order"):
         validate(vertices, classes, geom, fresh, obs, {"same": [], "separate": []})
+
+
+def test_connected_consensus_keeps_open_names_and_sparse_ids():
+    from consensus_instance_review import refine_consensus
+
+    vertices, vocab, geometry, fresh, obs = sample_map()
+    vertices["instance_id"][:24] = 900000111
+    out, notes = refine_consensus(
+        vertices, vocab, geometry["inverse"], fresh, obs, {"same": [], "separate": []}
+    )
+    assert notes["changed_vertices"] == 6
+    assert np.all(out[:30] == 900000111)
+    assert np.all(out[-2:] == 0)
+    vocab["3"] = "desk"
+    protected, _ = refine_consensus(
+        vertices, vocab, geometry["inverse"], fresh, obs, {"same": [], "separate": []}
+    )
+    assert np.array_equal(protected, vertices["instance_id"])
