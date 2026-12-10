@@ -92,7 +92,7 @@ def corroborate(vertices, vocabulary, general, history, fresh, observations):
     return preserve_last_occurrence(old, np.where(choose, proposed, old), width)
 
 
-def run(inputs, output):
+def run(inputs, output, *, save_instance_evidence=False):
     if output.exists():
         raise FileExistsError(output)
     cfg = json.loads(inputs.read_bytes())
@@ -223,6 +223,7 @@ def run(inputs, output):
             lookup,
             checked,
             mode,
+            collect_relations=save_instance_evidence,
         )
         word = corroborate(v, classes, general, history, fresh, measured)
     changed = int((v["semantic_id"] != word).sum())
@@ -231,6 +232,21 @@ def run(inputs, output):
     with TemporaryDirectory(dir=output.parent) as tmp:
         stage = Path(tmp) / "review"
         stage.mkdir()
+        if save_instance_evidence:
+            evidence = stage / "instance-evidence"
+            evidence.mkdir()
+            np.savez_compressed(
+                evidence / "cells.npz", inverse=general["inverse"], xyz=general["xyz"]
+            )
+            np.savez_compressed(
+                evidence / "fresh.npz",
+                **{k: fresh[k] for k in ("term", "votes", "share", "prob")},
+            )
+            np.savez_compressed(evidence / "owners.npz", **measured)
+            ledger = dict(cameras, sha=digest(evidence / "owners.npz"))
+            (evidence / "relations.json").write_text(
+                json.dumps(ledger, indent=2), encoding="utf8"
+            )
         doc.write(stage / "map_labeled.ply")
         shutil.copyfile(ref(cfg["classes"]), stage / "classes.json")
         record = {
@@ -252,5 +268,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--save-instance-evidence",
+        action="store_true",
+        help="Export the camera evidence for opt-in physical instance refinement.",
+    )
     options = parser.parse_args()
-    run(options.inputs, options.output)
+    run(
+        options.inputs,
+        options.output,
+        save_instance_evidence=options.save_instance_evidence,
+    )

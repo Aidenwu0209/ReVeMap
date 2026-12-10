@@ -1,5 +1,8 @@
 """Associate measured panoptic masks across distinct registered camera positions."""
 
+from collections import Counter
+from itertools import combinations
+
 import numpy as np
 from heavy_rgbd_camera import view_groups
 from render_observed_camera import AlignedSensor
@@ -19,6 +22,8 @@ def camera_tracks(
     lookup,
     check,
     mode,
+    *,
+    collect_relations=False,
 ):
     # Each representative is in its original trajectory's coordinate system.
     vxyz = np.column_stack([vertices[k] for k in ("x", "y", "z")])
@@ -40,8 +45,10 @@ def camera_tracks(
     groups = view_groups(branches, eligible)
     cam = AlignedSensor(sensor)
     used = []
+    same_counts, separate_counts = Counter(), Counter()
     try:
         for group in groups:
+            same_in_group, separate_in_group = set(), set()
             cell_best = np.zeros(n, "f4")
             cell_code = np.full(n, -1, "i8")
             for f in group:
@@ -72,6 +79,7 @@ def camera_tracks(
                 lids = seg.ravel()[pix]
                 terms = term.ravel()[pix]
                 scores = cf.ravel()[pix]
+                frame_objects = []
                 for li in np.unique(lids[lids > 0]):
                     m = np.flatnonzero((lids == li) & (scores > 0.28))
                     if len(m) < 14:
@@ -104,6 +112,11 @@ def camera_tracks(
                     oid = int(ids[0])
                     if ct[0] < 7 or ct[0] < 0.12 * len(c):
                         continue
+                    if collect_relations:
+                        frame_objects.append((w, oid))
+                        for other, count in zip(ids[1:], ct[1:]):
+                            if count >= max(7, 0.07 * len(c)):
+                                same_in_group.add(tuple(sorted((oid, int(other)))))
                     if ct[0] >= 0.55 * ct.sum():
                         quality = float(np.median(scores[m])) * (
                             0.6 + 0.4 * ct[0] / ct.sum()
@@ -112,14 +125,26 @@ def camera_tracks(
                         ii = c[ok]
                         cell_best[ii] = quality
                         cell_code[ii] = w * (len(mode) + 1) + oid
+                if collect_relations:
+                    for (word, owner), (other_word, other) in combinations(
+                        frame_objects, 2
+                    ):
+                        if word == other_word and owner != other:
+                            separate_in_group.add(tuple(sorted((owner, other))))
                 if len(cell) > 9:
                     used.append(f)
+            same_counts.update(same_in_group)
+            separate_counts.update(separate_in_group)
             c = np.flatnonzero(cell_code >= 0)
             samples.append(c)
             labels.append(cell_code[c])
             observation_weights.append(cell_best[c])
     finally:
         cam.close()
+    meta = {"groups": len(groups), "frames": sorted(set(used))}
+    if collect_relations:
+        meta["same"] = [[a, b, n] for (a, b), n in sorted(same_counts.items())]
+        meta["separate"] = [[a, b, n] for (a, b), n in sorted(separate_counts.items())]
     if not samples or not sum(map(len, samples)):
         return {
             "cell": np.empty(0, "i4"),
@@ -127,10 +152,7 @@ def camera_tracks(
             "owner": np.empty(0, "i4"),
             "votes": np.empty(0, "i4"),
             "share": np.empty(0, "f4"),
-        }, {
-            "groups": len(groups),
-            "frames": sorted(set(used)),
-        }
+        }, meta
     c = np.concatenate(samples)
     code = np.concatenate(labels)
     wt = np.concatenate(observation_weights)
@@ -152,7 +174,4 @@ def camera_tracks(
         "owner": owner.astype("i4"),
         "votes": ct[win].astype("u2"),
         "share": prob.astype("f4"),
-    }, {
-        "groups": len(groups),
-        "frames": sorted(set(used)),
-    }
+    }, meta

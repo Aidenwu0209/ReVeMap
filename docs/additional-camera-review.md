@@ -38,3 +38,21 @@ python tools/compose_open_reviews.py parent/map_labeled.ply parent/classes.json 
 ```
 
 The released camera selection and segmentation were replayed from the raw sensor on one ScanNet scene and one Orbbec recording. All 105 camera mask files and both reviewed map hashes matched. The composition step also reproduced both shelf recovery scenes and the second-floor curtain scene. See the [bookcase procedure](shelf-owl-review.md) and the [physical-door procedure](curtain_support.md).
+
+
+## Review physical instance IDs
+
+Pass `--save-instance-evidence` to the additional camera review to export per-cell votes, native ownership and pairs of IDs observed together or separately. Use that evidence with the composed open map from the same reconstruction.
+
+```shell
+python tools/run_additional_surface_review.py recording/additional-views.json derived/camera-review --save-instance-evidence
+python tools/run_instance_fragment_review.py \
+  --map derived/r10/map_labeled.ply --classes derived/r10/classes.json \
+  --cells derived/camera-review/instance-evidence/cells.npz \
+  --fresh derived/camera-review/instance-evidence/fresh.npz \
+  --observations derived/camera-review/instance-evidence/owners.npz \
+  --relations derived/camera-review/instance-evidence/relations.json \
+  --output derived/instance-review
+```
+
+Open the resulting `map_labeled.ply` in the instance view. The receipt records how many vertices changed physical ownership and which old IDs were retired. Adjacent chairs can still merge when no camera observation separates them. The output carries the input coordinates, colors and open semantic names.
