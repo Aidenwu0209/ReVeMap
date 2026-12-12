@@ -49,6 +49,7 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
     seen = {}
     observed_frames = {}
     active_links = set()
+    confirmations = {}
     if not isinstance(m.get("frames"), list):
         raise ValueError("Malformed memory frames")
     for row in m["frames"]:
@@ -192,11 +193,80 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
                 or not set(v["left_of"]) <= recovered - {i}
             ):
                 raise ValueError("Invalid current-frame surface recall")
+        for change in row.get("revisits", []):
+            pair = change["earlier_track"], change["later_track"]
+            if change["status"] == "confirmed":
+                confirmations[pair] = frame
+            else:
+                confirmations.pop(pair, None)
+        _check_parts(row, observed_frames, confirmations, recovered)
     return m
 
 
-def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_first=False):
-    """Return all same-name tracks observed through the requested camera instant."""
+def _check_parts(row, history, confirmed, recalled):
+    """A group detection can contain a recalled object without becoming its new ID."""
+    from itertools import combinations
+
+    parts = row.get("part_recall", [])
+    if not parts:
+        return
+    now = row["frame_id"]
+    live = {i for i, frames in history.items() if now in frames}
+    used, occupied = set(), set()
+    for part in parts:
+        group, witnesses = part["group_track"], part["witnesses"]
+        h, w = part["shape"]
+        cells = part["cells"]
+        if (
+            group not in live or group in used or any(group in p for p in confirmed)
+            or now != part["frame_id"] or len(witnesses) < 2
+            or part["stride"] != 4 or min(h, w) < 1 or len(cells) < 32
+            or cells != sorted(set(cells)) or cells[0] < 0 or cells[-1] >= h * w
+            or occupied.intersection(cells)
+            or not set(part["left_of"] + part["right_of"]) <= live - {group}
+            or set(part["left_of"]) & set(part["right_of"])
+        ):
+            raise ValueError("Invalid partial recall region")
+        occupied.update(cells)
+        used.add(group)
+        neighbors = []
+        for ev in witnesses:
+            src, mid = ev["track_id"], ev["prior_return_track"]
+            at, prior = ev["source_frame"], ev["confirmed_frame"]
+            anchors = ev["anchors"]
+            targets = {b for a, b in anchors}
+            if (
+                {src, mid} & (used | live | recalled)
+                or confirmed.get((src, mid)) != prior
+                or not at < prior <= now - 5 or at not in history.get(src, ())
+                or max(history[src]) > now - 30 or prior not in history.get(mid, ())
+                or ev["pose_inliers"] < 12 or not 65 <= ev["contrast"] <= 442
+                or len({a for a, b in anchors}) < 2 or len(targets) < 2
+                or not targets <= live - {group}
+                or any(a in (src, mid) or at not in history.get(a, ()) or
+                       ((a, b) not in confirmed and (b, a) not in confirmed)
+                       for a, b in anchors)
+            ):
+                raise ValueError("Partial recall lacks observed anchors or a prior return")
+            neighbors.append(targets)
+            used.update((src, mid))
+        if not set.intersection(*neighbors) or any(
+            abs(a["source_frame"] - b["source_frame"]) < 5
+            or abs(a["confirmed_frame"] - b["confirmed_frame"]) < 5
+            or history[a["track_id"]] & history[b["track_id"]]
+            or history[a["prior_return_track"]] & history[b["prior_return_track"]]
+            for a, b in combinations(witnesses, 2)
+        ):
+            raise ValueError("Incompatible partial recall witnesses")
+
+
+def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_first=False,
+             evidence_limit=0):
+    """Return same-name tracks through this instant and optional historical RGB-D views.
+
+    Historical inferences are evidence for their own frame only. They do not
+    update last_seen, return a new live location, or extend an expired link.
+    """
     if memory.get("schema") != SCHEMA:
         raise ValueError("Unsupported object-memory schema")
     if (frame_id is None) == (timestamp_us is None):
@@ -207,12 +277,15 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
         raise ValueError("Time or frame must be a nonnegative integer")
     if track_id is not None and (type(track_id) is not int or track_id < 1):
         raise ValueError("Track ID must be a positive integer")
+    if type(evidence_limit) is not int or evidence_limit < 0:
+        raise ValueError("evidence_limit must be a nonnegative integer")
     state = {}
     history = {}
     observed = {}
     links = {}
     frame = None
     latest_edges = {}
+    views = {}
     for event in memory["frames"]:
         key = event[by]
         if key is None:
@@ -249,10 +322,38 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
                 links[pair] = (event["frame_id"], change["witnesses"])
             else:
                 links.pop(pair, None)
+        if evidence_limit:
+            def remember(i, kind, detail, source=event):
+                if track_id is not None and track_id != i:
+                    return
+                views.setdefault(i, []).append({
+                    "frame_id": source["frame_id"], "timestamp_us": source["timestamp_us"],
+                    "kind": kind, "evidence": detail,
+                })
+
+            for update in event["updates"]:
+                if update["visibility"] != "visible_now":
+                    continue
+                i = update["track_id"]
+                at, edges = latest_edges.get(i, (None, []))
+                remember(i, "observation", {
+                    "observation": update["last_seen"],
+                    "camera_relative_edges": edges if at == event["frame_id"] else [],
+                })
+            for item in event.get("surface_recall", []):
+                remember(item["track_id"], "surface_recall", item)
+            for item in event.get("part_recall", []):
+                for witness in item["witnesses"]:
+                    remember(witness["track_id"], "part_recall", item)
         if key == requested:
             break
     exact = frame is not None and frame[by] == requested
     recalls = {v["track_id"]: v for v in frame.get("surface_recall", [])} if exact else {}
+    parts = {
+        witness["track_id"]: part
+        for part in frame.get("part_recall", [])
+        for witness in part["witnesses"]
+    } if exact else {}
     objects = []
     for i in sorted(state):
         item = deepcopy(state[i])
@@ -266,6 +367,10 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
         item["history"] = deepcopy(history[i])
         if i in recalls:
             item["surface_recall"] = deepcopy(recalls[i])
+        if i in parts:
+            item["part_recall"] = deepcopy(parts[i])
+        if evidence_limit:
+            item["memory_views"] = _select_views(views.get(i, []), evidence_limit)
         if i in latest_edges:
             at, edges = latest_edges[i]
             item["last_same_tier_relations"] = dict(
@@ -295,6 +400,35 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
         },
         "objects": objects,
     }
+
+
+def _select_views(rows, limit):
+    """Retain recent evidence and complementary views of the same object."""
+    if not rows:
+        return []
+    choices = [rows[-1]]
+    pool = rows[:-1]
+    neighbors = set()
+    epochs = set()
+    while pool and len(choices) < limit:
+        last = choices[-1]["evidence"]
+        neighbors.update(e["other_track_id"] for e in last.get("camera_relative_edges", ()))
+        epochs.add(last.get("observation", {}).get("coordinate_frame"))
+
+        def rank(r):
+            info = r["evidence"]
+            obs = info.get("observation", {})
+            support = {e["other_track_id"] for e in info.get("camera_relative_edges", ())}
+            return (
+                bool(obs), len(support - neighbors),
+                obs.get("coordinate_frame") not in epochs,
+                obs.get("depth_coverage") or 0, obs.get("score") or 0, r["frame_id"],
+            )
+
+        best = max(pool, key=rank)
+        choices.append(best)
+        pool.remove(best)
+    return deepcopy(choices)
 
 
 def evidence_image(memory_path, frame_id, *, scene, observed_map_sha256):

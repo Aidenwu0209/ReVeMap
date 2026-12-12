@@ -1,0 +1,13 @@
+# Registered hinged-device reconstruction
+
+Run `python tools/run_hinged_device.py manifest.json result` with a fresh directory. The optional CPU step extends one already registered device. Its input manifest has three file entries named `map`, `classes` and `sources`. Each uses `{"path":"relative/file", "sha256":"..." }`. Paths resolve against the manifest. The sources entry points to a registered RGB-D packet named sources.json, with SHA-256 fields `anchors_sha` in the root and `sha256` per view. Each view supplies the original masks, RGB, metric depth, intrinsic matrix, registered pose and capture group.
+
+Supply integer `owner`, `screen_id` and `input_id` using the existing map's instance and open dictionary. The caller identifies an input surface with a bright, open display above it. Use a different reconstruction for closed, dark or occluded displays. Three integer offsets describe the old map. Its registered anchors start at `device_start`, its existing fitted input points start at `first_fitted`, and `device_end` is exclusive. Any later room additions are moved before the old device. The output receipt gives the resulting ranges. Keep the input immutable. Rebuild dependent graph and camera bindings for the new vertex order.
+
+The model uses measured support normals, a depth-backed panel plane and independent silhouette witnesses. It extends the old input plane only with multiview-supported cells beyond a minimum distance from existing samples. The output keeps the same open terms and existing device ID. Appended points describe fitted geometry. They are not independent depth observations. The result includes map_labeled.ply, classes.json, device-extra.npz, device-evidence.npz and receipt.json.
+
+## Rendering
+
+Use the stored `centers` and `translations` with `reconstruct_hinged_device.shift` to adjust the existing registered camera translation by subtraction. Apply the correction and show the extension only if `device_camera_evidence.panel_visible` verifies that the complete panel faces the camera. Otherwise render the original device with its original pose. Skip the whole device range if its registration is unavailable. Bind these device and extension ranges separately to the calibrated poses in the registered-map renderer.
+
+An optional live query uses `refine_pose` with current RGB and `confirm_rays` with current metric depth. Invoke it only after the current panel passes the image contour check. Supply the scene's background and support IDs, the previously fitted range start, the full raster and a separate device-only raster. A query hint changes neither the static map nor tracking history. A missing sensor depth can permit an appearance-based query hint. Report those hints separately from depth-tested geometry.
