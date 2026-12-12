@@ -62,6 +62,7 @@ pythonpath = ["src"]
     "tools/fit_registered_surface.py",
     "tools/fit_supported_surface.py",
     "tools/review_geometric_additions.py",
+    "tools/review_observed_foreground.py",
     "tools/capture_geometry_guard.py",
     "tools/geometry_guard_tracking.py",
     "tools/retain_witnessed_doors.py",

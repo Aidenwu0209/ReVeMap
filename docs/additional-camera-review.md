@@ -63,3 +63,17 @@ Open the resulting `map_labeled.ply` in the instance view. The receipt records h
 For an already refined map, run the same command with `--method consensus` and a new `--output` directory. The inputs are the actual RGB-D voxel grid, additional-camera labels, measured native owner votes and co-visible separation ledger from the command above. A 6.9 cm voxel graph groups nearby pieces of each supported word. A fragment can join an existing owner through native observations or close spatial overlap. Pairs seen as separate objects in one frame are protected. The output retains the full open dictionary and every per-point semantic name.
 
 The default consensus mode protects desk and device owners, including all other parts attached to the same physical instance. For the ScanNet assessment that also reviewed desk owners, use `--review-desk-owners`. When a PLY has later depth additions, the camera evidence must cover the original vertex prefix in its original order. An appended point can inherit an update within 5.5 cm if its previous word and owner agree with the updated surface.
+
+### Recheck object IDs with registered masks
+
+Run this optional stage from the source checkout after the consensus review.
+
+```shell
+python tools/run_registered_mask_association.py recording/association.json derived/mask-review --attach-unowned --frame-workers 2
+```
+
+The input JSON uses `{"path": "relative/file", "sha256": "..."}` for each file. Supply `map`, `classes`, `sensor` (the original .sens), `native_classes`, `native_masks` (the native FRAMES.json), and `relations` (the previous separate-pair ledger). Each entry in `registered_streams` has a zero-based `begin`, exclusive `end`, a trajectory file reference and optionally a `registered_geometry` PLY in camera coordinates. Set `measured_count` to the size of the original vertex prefix. An optional `source_map` preserves the identities before consensus. Use either an ordered subset of ledger frame IDs in `frames` or the `excluded_frames` list to reserve evaluation views. Each native frame entry must supply `frame_id` and `mask_sha256` for its six-digit NPZ under `frames/` next to the ledger.
+
+The command checks which same-name objects share masks across camera positions. Separate observations veto merging. For ScanNet reproductions, add `--review-desk-owners` to include desks and electronics in this step. Orbbec uses the default protection. The optional attachment pass looks for unowned vertices of the same open name in at least two groups and checks their distance to five points of the proposed owner. A single reader shares each decoded RGB-D frame and aligned mask between both checks. Each worker can queue up to two projections. When reviewing many scenes in parallel, use one frame worker per scene to limit contention.
+
+Review `receipt.json` for accepted pairs and attachment counts, `observations.npz` for camera support and `map_labeled.ply` with `classes.json` for the final map. Uncertain regions can still receive the wrong ID when a detector groups adjacent objects from multiple positions. For fitted parts in a live view, see [measured foreground review](observed-foreground.md).

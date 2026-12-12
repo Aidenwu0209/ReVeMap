@@ -1,8 +1,44 @@
 """A bounded archive of distinctive past RGB-D views and directly measured object features."""
 
+import cv2
 import numpy as np
 
-from observation_identity import measured_points
+from observation_identity import measured_motion, measured_points
+
+
+def low_contrast_features(gray, sift):
+    """Keep a separate RootSIFT index so ordinary place retrieval is unchanged."""
+    points, features = sift.detectAndCompute(gray, None)
+    if features is None or len(features) < 20:
+        return None
+    norm = np.maximum(1, features.sum(axis=1, keepdims=True))
+    pixels = np.array([point.pt for point in points], dtype=np.float32)
+    return pixels, np.sqrt(features / norm)
+
+
+def dense_registration(past, current):
+    """Estimate a camera transform from reciprocal, depth-checked RootSIFT matches."""
+    if past["dense"] is None or current["dense"] is None:
+        return None
+    x, a = past["dense"]
+    y, b = current["dense"]
+    matcher = cv2.BFMatcher()
+    forward = matcher.knnMatch(a, b, k=2)
+    reverse = matcher.match(b, a)
+    good = [
+        m for m, n in forward
+        if m.distance < 0.90 * n.distance and reverse[m.trainIdx].trainIdx == m.queryIdx
+    ]
+    if len(good) < 20:
+        return None
+    pairs = x[[m.queryIdx for m in good]], y[[m.trainIdx for m in good]]
+    cv2.setRNGSeed(17)
+    pose = measured_motion(past["frame"], current["frame"], pairs)
+    if pose is None or pose[2] < 20:
+        return None
+    transform = np.eye(4)
+    transform[:3, :3], transform[:3, 3], inliers = pose
+    return transform, inliers, pairs
 
 
 class PastViews:

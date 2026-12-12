@@ -41,9 +41,10 @@ def registered_pairs(past, current, *, neighborhoods=False):
 
 
 class RevisitVerifier:
-    def __init__(self, *, neighborhoods=False):
-        self.neighborhoods = neighborhoods
-        if neighborhoods:
+    def __init__(self, *, neighborhoods=False, dense=False):
+        self.neighborhoods = neighborhoods or dense
+        self.dense_sift = cv2.SIFT_create(nfeatures=2500, contrastThreshold=0.015) if dense else None
+        if self.neighborhoods:
             from observation_places import PastViews
             self.places = PastViews()
         self.sift = cv2.SIFT_create(nfeatures=2000)
@@ -52,6 +53,67 @@ class RevisitVerifier:
         self.first = {}
         self.witnesses = defaultdict(list)
         self.active = set()
+        self.extra = set()
+
+    def recover_fragments(self, current, observed):
+        """Check a new track against previously stable objects that just went missing."""
+        from observation_neighborhoods import supported_pairs
+        from observation_places import dense_registration
+
+        now = current["id"]
+        busy = {i for pair in self.active | self.extra for i in pair}
+        new = {j for j in current["regions"] if self.first[j] == now and j not in busy}
+        if not new:
+            return []
+        changes = []
+        for past in reversed(self.archive):
+            eligible = {
+                i for i in past["regions"]
+                if i not in observed and i not in busy and len(self.frames[i]) >= 2
+            }
+            if not eligible:
+                continue
+            short = now - past["id"] < 20
+            if short and len(observed.intersection(past["regions"])) < 2:
+                continue
+            registration = dense_registration(past, current)
+            if registration is None:
+                continue
+            for i, j, witness in supported_pairs(past, current, *registration):
+                if i not in eligible or j not in new:
+                    continue
+                if min(witness["forward"], witness["reverse"]) < 0.85:
+                    continue
+                stable_neighbor = any(
+                    k["earlier_track"] == k["later_track"] for k in witness.get("neighbors", [])
+                )
+                if (short or witness["method"] == "registered_neighborhood") and not stable_neighbor:
+                    continue
+                if i in busy or j in busy:
+                    continue
+                self.extra.add((i, j))
+                busy.update((i, j))
+                witness["descriptor"] = "reciprocal_rootsift"
+                changes.append({
+                    "status": "confirmed", "earlier_track": i, "later_track": j,
+                    "method": witness["method"], "witnesses": [witness],
+                })
+            if new <= busy:
+                break
+        return changes
+
+    def dense_changes(self, current, gray, observed):
+        """Retire secondary links before publishing stronger or conflicting evidence."""
+        from observation_places import low_contrast_features
+
+        withdrawn = []
+        occupied = {i for pair in self.active for i in pair}
+        for i, j in sorted(self.extra):
+            if (i in observed and j in observed) or i in occupied or j in occupied:
+                self.extra.remove((i, j))
+                withdrawn.append({"status": "withdrawn", "earlier_track": i, "later_track": j})
+        current["dense"] = low_contrast_features(gray, self.dense_sift)
+        return withdrawn, self.recover_fragments(current, observed)
 
     def update(self, frame_id, gray, exposure, observed, regions):
         """Return confirmation and withdrawal events available at this camera instant."""
@@ -64,6 +126,10 @@ class RevisitVerifier:
                 changes.append(dict(status="withdrawn", earlier_track=earlier, later_track=later))
                 self.active.remove((earlier, later))
         if not regions:
+            for i, j in sorted(self.extra):
+                if i in observed and j in observed:
+                    self.extra.remove((i, j))
+                    changes.append({"status": "withdrawn", "earlier_track": i, "later_track": j})
             return changes
         points, descriptors = self.sift.detectAndCompute(gray, None)
         frame = dict(exposure, pixels=np.asarray([p.pt for p in points], np.float32).reshape(-1, 2),
@@ -74,6 +140,7 @@ class RevisitVerifier:
         while self.archive and frame_id - self.archive[0]["id"] > 250:
             expired = self.archive.popleft()
             if self.neighborhoods:
+                expired.pop("dense", None)
                 self.places.add(expired)
         distant = self.places.select(current) if self.neighborhoods else []
         # Short adjacent observations are already handled by the primary tracker.
@@ -109,5 +176,8 @@ class RevisitVerifier:
                     del self.witnesses[key]
                 else:
                     previous.append(witness)
+        if self.dense_sift is not None:
+            withdrawn, recovered = self.dense_changes(current, gray, observed)
+            changes = withdrawn + changes + recovered
         self.archive.append(current)
         return changes
