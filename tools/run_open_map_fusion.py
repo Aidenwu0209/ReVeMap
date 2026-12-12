@@ -206,6 +206,13 @@ def run(inputs, output, cache, max_gib):
             native_frames=observed,
             cache_sha256=digest(cache / "index.json"),
         )
+        # The temporal query loader verifies these bindings before accepting
+        # historical observations on row-identical derived maps.
+        result["inputs"] = {"sensor": sensor, "map": config["map"]["sha256"]}
+        result["outputs"] = {
+            "map_labeled.ply": result["map_sha256"],
+            "classes.json": config["classes"]["sha256"],
+        }
         (stage / "receipt.json").write_text(
             json.dumps(result, indent=2) + "\n", encoding="utf8"
         )

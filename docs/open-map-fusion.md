@@ -32,7 +32,9 @@ Build the frame cache once for the largest eligible set before reusing a subset.
 ## Query observations after leaving the scene
 
 ```sh
-python tools/build_object_memory.py --query-directory observations/box --sensor room.sens --map original/map_labeled.ply --layout-revisits --output output/memory
+python tools/build_object_memory.py --query-directory observations/box --sensor room.sens --map original --layout-revisits --output output/memory
 ```
 
-Use the map recorded in the observation receipt. The existing `--source-map` option allows a matching original for a row-identical derived map. The optional verifier checks neighboring tracks and bidirectional registered mask coverage. It can withdraw a prior association when a primary track conflicts with it. Current observations and last known locations stay distinct. At query time, `last_same_tier_relations` includes its observation frame, whether the relation is current and its camera-relative left or right direction. Track IDs belong to the query timeline. Keep them separate from static map IDs. A link to an older track does not imply that the object is currently visible.
+Use the original map directory recorded in the observation receipt. For a derived map, use `--map derived/SCENE --source-map original/SCENE`. Both directories must carry the recording name and have matching XYZ, RGB and vertex order. The loader verifies the map receipts against the observation and recording. If earlier geometry changed, query the original timeline in its original map context.
+
+The optional verifier checks neighboring tracks and bidirectional registered mask coverage. It can withdraw a prior association when a primary track conflicts with it. Current observations and last known locations stay distinct. At query time, `last_same_tier_relations` includes its observation frame, whether the relation is current and its camera-relative left or right direction. Track IDs belong to the query timeline. Keep them separate from static map IDs. A link to an older track does not imply that the object is currently visible.
