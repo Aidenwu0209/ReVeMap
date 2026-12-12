@@ -95,6 +95,13 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
                 )
             ):
                 raise ValueError("Invalid historical position")
+        for edge in row.get("same_tier_left_of", []):
+            left, right = edge["left"], edge["right"]
+            depth = edge["depth_difference_m"]
+            if (left == right or frame not in observed_frames.get(left, ())
+                    or frame not in observed_frames.get(right, ())
+                    or not isinstance(depth, (int, float)) or not 0 <= depth <= 8):
+                raise ValueError("Same-tier relations require two visible objects and metric depth")
         for change in row.get("revisits", []):
             a, b = pair = change["earlier_track"], change["later_track"]
             if a == b or a not in seen or b not in seen:
@@ -107,6 +114,29 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
             witnesses = change["witnesses"]
             if observed_frames[a] & observed_frames[b]:
                 raise ValueError("A revisit cannot join coexisting tracks")
+            if change.get("method") == "reciprocal_layout":
+                if len(witnesses) != 1:
+                    raise ValueError("A layout revisit requires one registered pair")
+                w = witnesses[0]
+                src, dst = w["earlier_frame"], w["later_frame"]
+                past, current = w["earlier_anchor"], w["later_anchor"]
+                if (dst != frame or dst - src < 30 or src not in observed_frames[a]
+                        or dst not in observed_frames[b] or past == a or current == b
+                        or src not in observed_frames.get(past, ())
+                        or dst not in observed_frames.get(current, ())
+                        or not ({(past, current), (current, past)} & active_links or past == current)
+                        or (min(w["forward"], w["reverse"]) < 2 / 3 and "support_frame" not in w)
+                        or ("support_frame" in w and (
+                            w["support_frame"] >= dst or w["support_frame"] == src
+                            or w["support_frame"] not in observed_frames.get(past, ())
+                        ))
+                        or w["pose_inliers"] < 12
+                        or not all(0.5 <= w[k] <= 1 for k in ("forward", "reverse"))
+                        or max(w["forward"], w["reverse"]) < 0.78
+                        or w["forward"] * w["reverse"] < 0.4799):
+                    raise ValueError("A layout revisit lacks registered object and neighbor evidence")
+                active_links.add(pair)
+                continue
             if change.get("method") in ("registered_neighborhood", "registered_surface_features"):
                 if len(witnesses) != 1:
                     raise ValueError("A neighborhood revisit needs a registered frame pair")
@@ -160,6 +190,7 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
     observed = {}
     links = {}
     frame = None
+    latest_edges = {}
     for event in memory["frames"]:
         key = event[by]
         if key is None:
@@ -179,6 +210,17 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
             state[i] = changed
             if changed["visibility"] == "visible_now":
                 history.setdefault(i, []).append(changed["last_seen"])
+        for edge in event.get("same_tier_left_of", []):
+            for side, other, relation in (("left", "right", "left_of"), ("right", "left", "right_of")):
+                i = edge[side]
+                if track_id is not None and i != track_id:
+                    continue
+                if i not in latest_edges or latest_edges[i][0] != event["frame_id"]:
+                    latest_edges[i] = (event["frame_id"], [])
+                latest_edges[i][1].append(dict(
+                    relation=relation, other_track_id=edge[other],
+                    depth_difference_m=edge["depth_difference_m"],
+                ))
         for change in event.get("revisits", []):
             pair = change["earlier_track"], change["later_track"]
             if change["status"] == "confirmed":
@@ -199,6 +241,12 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
             elif item["reason"] == "observed":
                 item["reason"] = "not_reobserved"
         item["history"] = deepcopy(history[i])
+        if i in latest_edges:
+            at, edges = latest_edges[i]
+            item["last_same_tier_relations"] = dict(
+                observed_frame=at, camera_relative=True,
+                current=bool(exact and frame["frame_id"] == at), edges=edges,
+            )
         for (prior, later), (confirmed, witnesses) in links.items():
             if i == prior or i == later:
                 linked = prior if i == later else later

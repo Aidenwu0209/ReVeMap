@@ -62,7 +62,16 @@ def registered_inputs(config, ref, vertices):
     return sources, positions, branches
 
 
-def run(inputs, output, *, protect_devices=True, attach_unowned=False, frame_workers=2):
+def run(
+    inputs,
+    output,
+    *,
+    protect_devices=True,
+    attach_unowned=False,
+    frame_workers=2,
+    frame_cache=None,
+    cache_max_gib=2.0,
+):
     if output.exists():
         raise FileExistsError(output)
     config = read(inputs)
@@ -122,6 +131,31 @@ def run(inputs, output, *, protect_devices=True, attach_unowned=False, frame_wor
     ):
         if frames[-1] >= len(camera.color_offsets):
             raise ValueError("Requested frame outside this recording")
+        if frame_cache is not None:
+            from rgbd_view_cache import FrameCache, RegisteredFrames, create
+
+            root = Path(frame_cache)
+            budget = int(cache_max_gib * 2**30)
+            identities = {
+                "sensor_sha256": config["sensor"]["sha256"],
+                "ledger_sha256": config["native_masks"]["sha256"],
+            }
+            if not root.exists():
+                create(
+                    root,
+                    camera,
+                    ledger,
+                    frames,
+                    sensor_sha256=identities["sensor_sha256"],
+                    max_bytes=budget,
+                )
+            saved = FrameCache(root, **identities)
+            if saved.index["bytes"] > budget or not set(frames) <= set(
+                map(int, saved.index["frames"])
+            ):
+                raise ValueError("Cache exceeds budget or lacks required frames")
+            camera = RegisteredFrames(camera, saved)
+            load_masks = camera.load_masks
         review = None
         if attach_unowned:
             from dense_mask_ownership import OwnershipReview
@@ -172,6 +206,9 @@ def run(inputs, output, *, protect_devices=True, attach_unowned=False, frame_wor
             "attached_vertices": attached,
             "frame_workers": frame_workers if attach_unowned else 0,
         }
+        if frame_cache is not None:
+            record["frame_index_sha256"] = digest(root / "index.json")
+            record["cache_bytes"] = saved.index["bytes"]
         (directory / "receipt.json").write_text(
             json.dumps(record, indent=2) + "\n", encoding="utf8"
         )
@@ -199,6 +236,17 @@ if __name__ == "__main__":
         default=2,
         help="Concurrent dense projections sharing decoded RGB-D frames",
     )
+    parser.add_argument(
+        "--frame-cache",
+        type=Path,
+        help="Create or reuse aligned RGB-D frames in this directory",
+    )
+    parser.add_argument(
+        "--cache-max-gib",
+        type=float,
+        default=2.0,
+        help="Limit uncompressed cache files per recording",
+    )
     args = parser.parse_args()
     print(
         json.dumps(
@@ -208,6 +256,8 @@ if __name__ == "__main__":
                 protect_devices=not args.review_desk_owners,
                 attach_unowned=args.attach_unowned,
                 frame_workers=args.frame_workers,
+                frame_cache=args.frame_cache,
+                cache_max_gib=args.cache_max_gib,
             )
         )
     )

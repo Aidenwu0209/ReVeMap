@@ -386,7 +386,7 @@ def temporal_reason(tr, reason):
 
 
 def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
-          verify_revisits=False, graph_revisits=False, dense_revisits=False):
+          verify_revisits=False, graph_revisits=False, dense_revisits=False, layout_revisits=False):
     observations = read(directory / "observations.json")
     if observations["query"] != term:
         raise ValueError("Query and observations differ")
@@ -397,6 +397,11 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
             raise ValueError("Invalid or duplicated observation frame")
         samples[f] = record
     verifier = None
+    layout = None
+    if layout_revisits:
+        from observation_layout import LayoutVerifier, side_relations
+        layout = LayoutVerifier()
+        dense_revisits = True
     if verify_revisits or graph_revisits or dense_revisits:
         from observation_revisits import RevisitVerifier
         verifier = RevisitVerifier(neighborhoods=graph_revisits, dense=dense_revisits)
@@ -561,12 +566,17 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
                         location=location,
                     )
                 )
+            tier_relations = []
             revisit_changes = []
             if verifier is not None and dets:
                 observed = {u["track_id"] for u in updates}
                 regions = {u["track_id"]: d["region"] for u, d in zip(updates, dets)
                            if d["region"] is not None}
                 revisit_changes = verifier.update(f, gray, exposure, observed, regions)
+                if layout is not None:
+                    view = verifier.archive[-1] if regions else {"id": f, "regions": {}}
+                    revisit_changes = layout.update(view, observed, revisit_changes)
+                    tier_relations = side_relations(regions)
             for i, tr in enumerate(tracks):
                 if i in seen:
                     continue
@@ -618,6 +628,8 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
                     updates=updates,
                 )
             )
+            if tier_relations:
+                events[-1]["same_tier_left_of"] = tier_relations
             if revisit_changes:
                 events[-1]["revisits"] = revisit_changes
     return {
@@ -738,6 +750,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--capture-root", type=Path, help="Optional original RGB image directory"
     )
+    parser.add_argument("--layout-revisits", action="store_true",
+                        help="Verify sparse surfaces with earlier neighbours and record camera-relative left-of relations.")
     parser.add_argument("--dense-revisits", action="store_true",
                         help="Run graph verification plus a second RGB-D pass for split tracks.")
     parser.add_argument("--graph-revisits", action="store_true",
@@ -764,7 +778,7 @@ if __name__ == "__main__":
             receipt["scene"],
             receipt["query"],
             context=context, verify_revisits=args.verify_revisits, graph_revisits=args.graph_revisits,
-            dense_revisits=args.dense_revisits,
+            dense_revisits=args.dense_revisits, layout_revisits=args.layout_revisits,
         )
         save(dest / "memory.json", timeline)
         images = []
