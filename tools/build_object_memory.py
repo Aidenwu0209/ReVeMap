@@ -386,7 +386,8 @@ def temporal_reason(tr, reason):
 
 
 def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
-          verify_revisits=False, graph_revisits=False, dense_revisits=False, layout_revisits=False):
+          verify_revisits=False, graph_revisits=False, dense_revisits=False, layout_revisits=False,
+          surface_recall=False):
     observations = read(directory / "observations.json")
     if observations["query"] != term:
         raise ValueError("Query and observations differ")
@@ -397,6 +398,11 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
             raise ValueError("Invalid or duplicated observation frame")
         samples[f] = record
     verifier = None
+    surface = None
+    if surface_recall:
+        from object_surface_memory import SurfaceRecall
+        surface = SurfaceRecall()
+        layout_revisits = True
     layout = None
     if layout_revisits:
         from observation_layout import LayoutVerifier, side_relations
@@ -566,6 +572,7 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
                         location=location,
                     )
                 )
+            recalled = []
             tier_relations = []
             revisit_changes = []
             if verifier is not None and dets:
@@ -577,6 +584,8 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
                     view = verifier.archive[-1] if regions else {"id": f, "regions": {}}
                     revisit_changes = layout.update(view, observed, revisit_changes)
                     tier_relations = side_relations(regions)
+                    if surface is not None:
+                        recalled = surface.update(view, observed, revisit_changes)
             for i, tr in enumerate(tracks):
                 if i in seen:
                     continue
@@ -628,6 +637,8 @@ def build(directory, sensor_path, scene, term, *, context=None, stop_frame=None,
                     updates=updates,
                 )
             )
+            if recalled:
+                events[-1]["surface_recall"] = recalled
             if tier_relations:
                 events[-1]["same_tier_left_of"] = tier_relations
             if revisit_changes:
@@ -750,6 +761,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--capture-root", type=Path, help="Optional original RGB image directory"
     )
+    parser.add_argument("--surface-recall", action="store_true",
+                        help="Recover undetected regions from two historical views and current depth.")
     parser.add_argument("--layout-revisits", action="store_true",
                         help="Verify sparse surfaces with earlier neighbours and record camera-relative left-of relations.")
     parser.add_argument("--dense-revisits", action="store_true",
@@ -779,6 +792,7 @@ if __name__ == "__main__":
             receipt["query"],
             context=context, verify_revisits=args.verify_revisits, graph_revisits=args.graph_revisits,
             dense_revisits=args.dense_revisits, layout_revisits=args.layout_revisits,
+            surface_recall=args.surface_recall,
         )
         save(dest / "memory.json", timeline)
         images = []

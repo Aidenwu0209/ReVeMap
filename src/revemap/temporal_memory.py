@@ -170,6 +170,28 @@ def load_memory(path, *, scene, observed_map_sha256, memory_sha256=None):
                     or not set(earlier) <= observed_frames[a] or not set(later) <= observed_frames[b]):
                 raise ValueError("Revisit witnesses must be recorded by this frame")
             active_links.add(pair)
+        recalls = row.get("surface_recall", [])
+        recovered = {v["track_id"] for v in recalls}
+        if len(recovered) != len(recalls):
+            raise ValueError("Duplicate recalled track")
+        for v in recalls:
+            i = v["track_id"]
+            f = v["source_frames"]
+            anchors = set(v["neighbor_tracks"])
+            h, w = v["shape"]
+            cells = v["cells"]
+            if (
+                v["frame_id"] != frame or i not in seen or frame - max(observed_frames[i]) < 30
+                or len(f) != 2 or abs(f[0] - f[1]) < 5 or not set(f) <= observed_frames[i]
+                or len(anchors) < 2 or any(frame not in observed_frames.get(t, ()) for t in anchors)
+                or not anchors <= {t for pair in active_links for t in pair}
+                or len(v["pose_inliers"]) != 2 or min(v["pose_inliers"]) < 18
+                or not 0.55 <= v["agreement"] <= 1
+                or v["stride"] != 4 or min(h, w) < 1 or not cells
+                or cells != sorted(set(cells)) or cells[0] < 0 or cells[-1] >= h * w
+                or not set(v["left_of"]) <= recovered - {i}
+            ):
+                raise ValueError("Invalid current-frame surface recall")
     return m
 
 
@@ -230,6 +252,7 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
         if key == requested:
             break
     exact = frame is not None and frame[by] == requested
+    recalls = {v["track_id"]: v for v in frame.get("surface_recall", [])} if exact else {}
     objects = []
     for i in sorted(state):
         item = deepcopy(state[i])
@@ -241,6 +264,8 @@ def query_at(memory, *, frame_id=None, timestamp_us=None, track_id=None, recent_
             elif item["reason"] == "observed":
                 item["reason"] = "not_reobserved"
         item["history"] = deepcopy(history[i])
+        if i in recalls:
+            item["surface_recall"] = deepcopy(recalls[i])
         if i in latest_edges:
             at, edges = latest_edges[i]
             item["last_same_tier_relations"] = dict(
