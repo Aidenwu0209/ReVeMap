@@ -17,6 +17,8 @@ python tools/build_object_memory.py --query-directory old-query --map published-
   --sensor room.sens --capture-root capture/color --output replay
 ```
 
+For an [R18 reviewed map](rgbd-observation-review.md#回看关系与历史记录), add `--source-map original/ROOM` and point `--map` to `reviewed/ROOM`. Keep the room name, sensor, vertex order, coordinates and colors unchanged. Attach the newly generated memory to the reviewed map.
+
 ## Checking a return to an earlier object
 
 Add `--verify-revisits` to the free-text query or CPU replay to look for previously seen objects across gaps of 20–250 original frames. This optional check spends additional CPU time matching RGB-D frame pairs. A query can return `revisit_evidence` once two different earlier/later frame pairs support the same link. The evidence records the confirmation frame, earlier and later source frames, forward and reverse mask support and the linked track’s last measured box. The original track IDs are preserved. If both tracks later occur together, their link is withdrawn from that frame onward. In the recording viewer, select a track and click the linked track to open its original image at the queried time.

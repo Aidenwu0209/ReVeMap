@@ -10,9 +10,15 @@ measured_count fields of run_object_depth_fusion.py. The registration NPZ
 must provide registered (primary points), frames, poses, other_frames and
 other_poses. Optionally supply a hash-pinned pose_update NPZ with frames,
 original, poses and accepted. Only independent primary corrections are used.
+
+Use the original scene directory name for the output when replaying memory.
+The publication carries only verified names and original trajectories from
+a completed result.json next to the source PLY. Review pose updates are
+separate from the source trajectories.
 """
 
 import argparse
+import hashlib
 import json
 import shutil
 from contextlib import closing
@@ -26,6 +32,53 @@ from render_observed_camera import AlignedSensor, digest
 from rgbd_view_cache import _decode
 from threadpoolctl import threadpool_limits
 from track_geometry import review
+
+
+def _carry_evidence(source, stage, inputs, outputs):
+    """Keep point-indexed names and original poses, never instance-derived data."""
+    root = source.resolve().parent
+    record = root / "result.json"
+    if not record.is_file() or not record.resolve().is_relative_to(root):
+        return
+    raw = record.read_bytes()
+    try:
+        parent = json.loads(raw)
+    except (UnicodeError, json.JSONDecodeError):
+        return  # A standalone PLY may share a directory with unrelated files.
+    if not isinstance(parent, dict) or parent.get("status") != "completed":
+        return
+    pinned = parent.get("outputs")
+    if (
+        not isinstance(pinned, dict)
+        or pinned.get("map_labeled.ply") != inputs["map"]
+        or pinned.get("classes.json") != inputs["classes"]
+    ):
+        return
+    provenance = parent.get("inputs", {})
+    if not isinstance(provenance, dict):
+        return
+    if provenance.get("sensor", inputs["sensor"]) != inputs["sensor"]:
+        raise ValueError("Source map and review use different sensors")
+    inputs["source_result"] = hashlib.sha256(raw).hexdigest()
+    for name in (
+        "grounded_names.json",
+        "grounded_name_regions.npz",
+        "observations/primary_trajectory.json",
+        "observations/secondary_trajectory.json",
+    ):
+        if name == "grounded_name_regions.npz" and "grounded_names.json" not in outputs:
+            continue
+        path = root / name
+        if not pinned.get(name) or not path.is_file():
+            continue
+        if not path.resolve().is_relative_to(root):
+            raise ValueError(f"Evidence outside source directory: {name}")
+        target = stage / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+        if digest(target) != pinned[name]:
+            raise ValueError(f"Incorrect {name} checksum")
+        outputs[name] = pinned[name]
 
 
 def _track(frames, poses):
@@ -103,15 +156,18 @@ def run(manifest, output, *, relative=True, full=False):
     if output.exists():
         raise FileExistsError(output)
     cfg = json.loads(manifest.read_bytes())
+    inputs = {}
 
     def ref(field):
         entry = cfg[field]
         src = manifest.resolve().parent / entry["path"]
         if digest(src) != entry["sha256"]:
             raise ValueError(f"Incorrect {field} checksum")
+        inputs[field] = entry["sha256"]
         return src
 
-    source = PlyData.read(ref("map"), mmap="r")
+    map_path = ref("map")
+    source = PlyData.read(map_path, mmap="r")
     if len(source.elements) != 1:
         raise ValueError("Expected a point map")
     v = source["vertex"].data
@@ -218,6 +274,29 @@ def run(manifest, output, *, relative=True, full=False):
             pose_update="pose_update" in cfg,
         )
         (p / "receipt.json").write_text(json.dumps(stats, indent=2), encoding="utf8")
+        outputs = {
+            "map_labeled.ply": stats["map_sha256"],
+            "classes.json": digest(p / "classes.json"),
+            "changes.npz": stats["delta_sha256"],
+            "receipt.json": digest(p / "receipt.json"),
+        }
+        if full:
+            outputs["primary_poses.npz"] = stats["poses_sha256"]
+        if outputs["classes.json"] != inputs["classes"]:
+            raise ValueError("Class dictionary changed during review")
+        _carry_evidence(map_path, p, inputs, outputs)
+        publication = {
+            "status": "completed",
+            "display": {"policy": "observed"},
+            "primary_vertices": len(registered),
+            "appended_measured_vertices": n - len(registered),
+            "map_vertices": len(v),
+            "inputs": inputs,
+            "outputs": outputs,
+        }
+        (p / "result.json").write_text(
+            json.dumps(publication, indent=2), encoding="utf8"
+        )
         p.rename(output)
     return stats
 
