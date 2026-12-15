@@ -36,7 +36,7 @@ def test_active_core_has_no_legacy_neural_imports():
                  "sgf_runtime", "sgf_native", "GeoTransformer"}
     for root in roots:
         for path in root.rglob("*.py"):
-            for node in ast.walk(ast.parse(path.read_text())):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Import):
                     assert not ({n.name.split('.')[0] for n in node.names} & forbidden), path
                 elif isinstance(node, ast.ImportFrom) and not node.level and node.module:

@@ -707,8 +707,11 @@ def handler(controller, token, port):
     return Handler
 
 
-def main():
-    p = argparse.ArgumentParser(description="ReVeMap unified device capture and scene query GUI")
+def main(argv=None):
+    p = argparse.ArgumentParser(
+        prog="revemap gui" if argv is not None else None,
+        description="ReVeMap unified device capture and scene query GUI",
+    )
     p.add_argument("--devices", action="store_true")
     p.add_argument("--library-root", type=Path, action="append", default=[])
     p.add_argument("--first-frame-timeout", type=float, default=30.)
@@ -733,7 +736,7 @@ def main():
     p.add_argument("--fps", type=float, default=10)
     p.add_argument("--max-frames", type=int, default=0, help="Optional replay or wireless frame limit")
     p.add_argument("--no-browser", action="store_true")
-    args = p.parse_args()
+    args = p.parse_args(argv)
     if not 0 < args.first_frame_timeout < float('inf') or not 0 < args.capture_frame_timeout < float('inf'):
         p.error('Frame timeouts must be finite and positive')
     if args.fps <= 0 or args.max_frames < 0 or (args.max_frames and not (args.replay or args.wireless_host)):

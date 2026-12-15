@@ -33,7 +33,30 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.viewer-top{positi
 <section class="card camera-card"><div class="card-heading"><h3>相机画面</h3><span id="cameraLiveStatus">录制画面</span></div><div class="preview-grid"><div><div class="preview-title">彩色<span>RGB</span></div><div class="imagebox"><img id="color" alt="实际采集的彩色画面"></div></div><div><div class="preview-title">深度<span>0–4.5 m</span></div><div class="imagebox"><img id="depth" alt="实际采集的深度画面"></div></div></div></section>
 <section class="card"><div class="card-heading"><h3 id="scanSummary">扫描概况</h3></div><div class="metrics"><div class="metric"><label>帧数</label><b id="frames">0</b></div><div class="metric"><label>采集时长</label><b id="elapsed">00:00</b></div><div class="metric"><label>平均帧率</label><b id="fps">—</b> <small>fps</small></div><div class="metric"><label>地图点数</label><b id="totalPoints">—</b></div><div class="metric"><label>有效深度</label><b id="validDepth">—</b></div><div class="metric"><label>实例</label><b id="instanceCount">—</b></div></div></section>
 <section class="card progress-card"><div class="card-heading"><h3>处理进度</h3><span class="sub" id="stageStatus">等待扫描</span></div><p id="progressLabel">扫描时预览，停止后生成完整地图。</p><div class="stages"><div class="stage" data-stage="capture">采集</div><div class="stage" data-stage="dense">轨迹</div><div class="stage" data-stage="graph">优化</div><div class="stage" data-stage="refill">回填</div><div class="stage" data-stage="fusion">融合</div></div><div id="backlog" hidden></div></section>
-<details id="optsRow" class="card"><summary>扫描设置</summary><div class="settings"><div class="setting"><label for="vlm">命名模型</label><select id="vlm"><option value="qwen3vl_2b_nf4">qwen3vl_2b_nf4</option></select></div><div class="setting"><label for="schedule">处理方式</label><select id="schedule"><option value="serial">分开运行</option><option value="parallel">阶段并行</option></select></div><label class="check-setting"><input id="refine" type="checkbox" checked>多视角补全</label><p class="sub">补全可增加处理时间。正在处理的扫描保留原设置。</p><div class="path" id="path"></div></div></details>
+<details id="optsRow" class="card">
+  <summary data-zh="扫描设置" data-en="Scan settings">扫描设置</summary>
+  <div class="settings">
+    <div class="setting">
+      <label for="vlm" data-zh="命名模型" data-en="Naming model">命名模型</label>
+      <select id="vlm"><option value="qwen3vl_2b_nf4">qwen3vl_2b_nf4</option></select>
+    </div>
+    <div class="setting">
+      <label for="schedule" data-zh="处理方式" data-en="Processing mode">处理方式</label>
+      <select id="schedule">
+        <option value="serial" data-zh="分开运行" data-en="Sequential stages">分开运行</option>
+        <option value="parallel" data-zh="阶段并行" data-en="Parallel stages">阶段并行</option>
+      </select>
+    </div>
+    <label class="check-setting">
+      <input id="refine" type="checkbox" checked aria-describedby="refineHelp">
+      <span data-zh="未知区域补标" data-en="Label unknown regions">未知区域补标</span>
+    </label>
+    <p class="sub" id="refineHelp"
+       data-zh="利用多个视角为未知点补充语义标签，可能增加处理时间。关闭后仍会以已有实例为锚点，用深度数据补全几何表面。"
+       data-en="Use multiple views to label unknown points. This may take longer. When off, depth data still fills surface gaps using existing objects as anchors.">利用多个视角为未知点补充语义标签，可能增加处理时间。关闭后仍会以已有实例为锚点，用深度数据补全几何表面。</p>
+    <div class="path" id="path"></div>
+  </div>
+</details>
 <section id="downloads" class="card" hidden><div class="card-heading"><h3>保存结果</h3></div><div class="downloads"><a class="download" id="dlPly">点云 PLY</a><a class="download" id="dlTraj">相机轨迹</a></div></section></aside></div></main>
 <section id="recordsPage" class="records-page" hidden><div class="records-heading"><div><h2>扫描记录</h2><p id="recordsCount" class="sub">保留每一次采集与建图结果</p></div><button id="refreshRecords" class="button">↻ 刷新</button></div><div id="recordsList" class="card record-list"><div class="empty-records">正在载入记录…</div></div></section>
 <script>

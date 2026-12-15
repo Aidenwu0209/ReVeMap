@@ -23,3 +23,8 @@ def run(argv):
     if not script.is_file():
         raise FileNotFoundError("Reinstall ReVeMap with the observed-map CPU tools")
     return subprocess.run([sys.executable, str(script), *argv], check=False).returncode
+
+
+def main(argv=None):
+    """Forward the external tool's exit status for both Python and console entry points."""
+    raise SystemExit(run(sys.argv[1:] if argv is None else argv))
