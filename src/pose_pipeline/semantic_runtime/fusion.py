@@ -5,11 +5,6 @@ completion. The exported map uses confirmed labels only. Candidate IDs stay in
 a separate archive for optional refinement.
 """
 
-import os
-
-# Set the worker's thread limits before any numeric libraries can load.
-os.environ.update(OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2")
-
 import argparse
 import hashlib
 import time

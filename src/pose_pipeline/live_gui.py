@@ -79,7 +79,6 @@ class Controller:
         self.children = []
         self._scene_cache = None
         self.env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
-                    "OMP_NUM_THREADS": "2", "OPENBLAS_NUM_THREADS": "2", "MKL_NUM_THREADS": "2",
                     "PYTHONUNBUFFERED": "1", "PYTHONDONTWRITEBYTECODE": "1"}
 
     def update(self, **values):
@@ -368,6 +367,8 @@ class Controller:
             command = [str(python), "-u", "-m", module, *map(str, arguments)]
             output = output or self.session
             env = {**self.env, "REVEMAP_SUPERVISOR_PID": str(os.getpid())}
+            if name in ("capture", "preview"):
+                env.update(OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2", MKL_NUM_THREADS="2")
             if name == "mapping":
                 from .semantic_runtime.common import LIVE_NAMERS
                 if self.options["vlm"] in LIVE_NAMERS:

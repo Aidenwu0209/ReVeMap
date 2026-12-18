@@ -23,6 +23,8 @@ revemap run-sam3 \
 
 图构建/位姿优化的 CPU 原生线程独立由 runtime 的 `"graph_threads": 2` 控制（旧配置缺省也为 2），或在 `revemap run-rgbd` 中使用 `--graph-threads 2`。该限制在图阶段内部对已加载的 BLAS/OpenMP 线程池生效，即使解释器启动脚本清除了线程环境变量也会应用；阶段结束后恢复原线程池设置。实际库线程数写入 `graph/result.json` 的 `native_thread_pools`，固定为单线程的库可能仍为 1。它不修改 DROID、SAM3 或 VLM 的 Torch 线程数。现有独立 CPU 环境也需安装 `threadpoolctl>=3.5,<4`。基于 [256 帧线程测试](thread-benchmark-20260928.md)，默认保留 2，可按更大图的实测显式调整。
 
+命令行和 GUI 的语义融合与锚定补面默认使用全部可用 CPU 线程执行批量最近邻查询（SciPy `workers=-1`）。融合进程沿用启动环境的 OpenMP、MKL 和 OpenBLAS 线程设置。实例匹配仍按原顺序处理候选对，双向覆盖率仍统计距离严格小于 5 cm 的点。`--graph-threads` 只控制位姿图阶段。
+
 ## 只重建几何
 
 ```bash

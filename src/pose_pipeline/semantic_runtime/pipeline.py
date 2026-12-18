@@ -17,8 +17,11 @@ class Processes:
         self.output, self.timeout, self.jobs = Path(output), timeout, []
 
     def launch(self, name, command):
-        env = dict(os.environ, PYTHONPATH=str(SOURCE_ROOT), REVEMAP_SUPERVISOR_PID=str(os.getpid()), OMP_NUM_THREADS="2",
-                   MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2", TOKENIZERS_PARALLELISM="false")
+        env = dict(os.environ, PYTHONPATH=str(SOURCE_ROOT), REVEMAP_SUPERVISOR_PID=str(os.getpid()),
+                   TOKENIZERS_PARALLELISM="false")
+        # Fusion inherits the caller's native thread settings, including unset values.
+        if name != "fusion":
+            env.update(OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2")
         event(self.output, "process_start", stage=name)
         with (self.output / (name + ".log")).open("x") as stream:
             child = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT,

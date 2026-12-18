@@ -154,7 +154,7 @@ def tracks(n, vid, node, meta, xyz, tree, base_sem, base_ins, features):
         if len(ids)
         else {}
     )
-    dd, nn = tree.query(xyz, workers=1)
+    dd, nn = tree.query(xyz, workers=-1)
     anchor = np.where(dd <= 0.05, base_ins[nn], 0)
     last = {}
     parent = list(range(len(meta)))
@@ -253,7 +253,7 @@ def complete_labels(original_xyz, base_semantic, base_instance, obs, features, m
     del obs, keys, world, ix, m, counts, keep
     n = len(xyz)
     tree = cKDTree(original_xyz)
-    dist, near = tree.query(xyz, workers=1)
+    dist, near = tree.query(xyz, workers=-1)
     append = dist > 0.022
     add = xyz[append]
     geometry_semantic = np.where(dist[append] <= 0.08, base_semantic[near[append]], 0)
@@ -287,7 +287,7 @@ def complete_labels(original_xyz, base_semantic, base_instance, obs, features, m
     )
     if len(ids):
         instance_votes[np.isin(instance_votes, ids[ct < 80])] = 0
-    d, idx = cKDTree(xyz).query(original_xyz, workers=1)
+    d, idx = cKDTree(xyz).query(original_xyz, workers=-1)
     original_semantic = base_semantic.copy()
     original_instance = base_instance.copy()
     replace = (d <= 0.04) & (original_semantic == 0) & (class_votes[idx] > 0)

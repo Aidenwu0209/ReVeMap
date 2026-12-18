@@ -10,8 +10,9 @@ from scipy.spatial import cKDTree
 def measured_association(a, b):
     """Shared-frame overlap plus an ICP measurement; never apply its pose."""
     import open3d as o3d
-    da = cKDTree(b).query(a, workers=1)[0]
-    db = cKDTree(a).query(b, workers=1)[0]
+    # SciPy manages these query workers independently of OpenMP and BLAS.
+    da = cKDTree(b).query(a, workers=-1)[0]
+    db = cKDTree(a).query(b, workers=-1)[0]
     coverage = min(float(np.mean(da < .05)), float(np.mean(db < .05)))
     if coverage < .3:
         return {"accepted": False, "coverage_5cm": coverage, "reason": "overlap"}
