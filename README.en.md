@@ -50,7 +50,15 @@ revemap query-scene --graph outputs/scene_graph.json --question 'how many chairs
 
 The CLI enables VLM naming and anchored surface completion by default. After mapping, follow the `artifacts` field in `COMPLETE.json` to the [final map manifest](docs/pipeline.md#如何找到最终地图). Keep the class table and naming evidence with the map for queries that depend on object identity.
 
-**Multicore matching.** In both the CLI and GUI, semantic fusion and anchored completion use all available CPU threads for batched nearest-neighbor queries by default (SciPy `workers=-1`). Instance matching preserves the candidate order. In each direction, only points strictly less than 5 cm from their nearest neighbor count toward coverage. The `--graph-threads` option controls the pose graph stage separately.
+### CPU parallelism and stage scheduling
+
+| Setting | What it controls |
+| --- | --- |
+| [Instance matching](src/pose_pipeline/instance_association.py) and [anchored completion](src/pose_pipeline/semantic_runtime/completion.py) | Both schedules use SciPy `workers=-1` for batched nearest-neighbor queries. Matching preserves the candidate order. In each direction, only points strictly less than 5 cm from their nearest neighbor count toward coverage. |
+| [Stage scheduling](src/pose_pipeline/semantic_runtime/pipeline.py) | The `run-sam3` default, `--schedule parallel`, allows geometry fusion to overlap with segmentation and instance fusion to overlap with naming. The GUI defaults to `serial`, running one stage at a time. |
+| Pose graph | `run-rgbd --graph-threads` sets the thread count for the pose graph stage alone. Fusion inherits the OpenMP, MKL and OpenBLAS settings of the launching environment. |
+
+With the development dependencies installed, run `python -m pytest -q tests/test_fusion_threads.py` to check thread settings and the 5 cm boundary. Wall time also depends on point count, hardware and concurrent workloads.
 
 ## Scene graphs and queries
 

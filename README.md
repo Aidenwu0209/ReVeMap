@@ -48,7 +48,15 @@ revemap query-scene --graph outputs/scene_graph.json --question '有几把椅子
 
 命令行默认开启 VLM 命名和锚定几何补面。建图完成后，按 `COMPLETE.json` 的 `artifacts` 字段找到[最终地图清单](docs/pipeline.md#如何找到最终地图)。涉及物体身份时，请同时保留类别表和名称证据。
 
-**多核匹配。** 命令行和图形界面在语义融合与锚定补面时，默认用全部可用 CPU 线程执行批量最近邻查询（SciPy `workers=-1`）。实例关联保持原有候选顺序，双向覆盖率只统计距离严格小于 5 cm 的点。`--graph-threads` 单独控制位姿图阶段。
+### CPU 并行与阶段调度
+
+| 设置 | 控制范围 |
+| --- | --- |
+| [实例匹配](src/pose_pipeline/instance_association.py)和[锚定补面](src/pose_pipeline/semantic_runtime/completion.py) | 两种调度模式都用 SciPy `workers=-1` 并行执行批量最近邻查询。实例候选顺序不变，双向覆盖率只统计距离严格小于 5 cm 的点。 |
+| [阶段调度](src/pose_pipeline/semantic_runtime/pipeline.py) | `run-sam3` 默认 `--schedule parallel`，允许几何融合与分割、实例融合与命名分别重叠执行。图形界面默认 `serial`，依次运行各阶段。 |
+| 位姿图 | `run-rgbd --graph-threads` 只设置位姿图阶段的线程数。融合进程沿用启动环境中的 OpenMP、MKL 和 OpenBLAS 设置。 |
+
+在安装了开发依赖的环境下运行 `python -m pytest -q tests/test_fusion_threads.py`，可以检查线程设置的传递和 5 cm 边界条件。实际耗时还取决于点云规模、硬件和同时运行的任务。
 
 ## 场景图与查询
 
