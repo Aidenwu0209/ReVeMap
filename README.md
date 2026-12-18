@@ -1,6 +1,8 @@
 # ReVeMap
 
-ReVeMap 从 RGB-D 录制估计相机轨迹，重建三维几何，把多视角 SAM3 掩膜关联为物体实例，再用 VLM 裁图证据补充开放名称。完成后可以查看地图、查询物体关系，或按时间回查已保存的观测。
+**简体中文** | [English](README.en.md)
+
+ReVeMap 把 RGB-D 录制转换为可查询的三维语义地图。它先估计相机轨迹、重建几何，再将多个视角的 SAM3 掩膜关联为物体实例。视觉语言模型（VLM）根据物体裁图补充开放词汇名称。你可以在地图中查找物体、查询空间关系，或按时间回查已保存的观测。
 
 **[模块与数据流](docs/pipeline.md) · [全部文档与命令](docs/README.md) · [R18 多视角复核](docs/rgbd-observation-review.md)**
 
@@ -35,7 +37,7 @@ Windows PowerShell 可用 `py -3.12 -m venv .venv` 创建环境，再用 `.\.ven
 
 ## 原始 RGB-D 建图
 
-先按[运行指南](docs/run-rgbd.md)配置外部模型、解释器与数据清单。
+将[运行配置示例](configs/semantic_runtime.example.json)复制为 `configs/semantic_runtime.local.json`，按[运行指南](docs/run-rgbd.md)配置外部模型、解释器与 RGB-D 清单。基础安装不含模型权重。
 
 ```bash
 revemap run-sam3 --manifest /absolute/path/to/manifest.json \
@@ -44,7 +46,9 @@ revemap build-scene-graph --result outputs/run-stride --output outputs/scene_gra
 revemap query-scene --graph outputs/scene_graph.json --question '有几把椅子'
 ```
 
-命令行默认开启 VLM 命名和锚定几何补面。涉及物体身份时，请同时保留类别表和名称证据。读取最终地图前，先核对[当前运行的结果清单](docs/pipeline.md#如何找到最终地图)。
+命令行默认开启 VLM 命名和锚定几何补面。建图完成后，按 `COMPLETE.json` 的 `artifacts` 字段找到[最终地图清单](docs/pipeline.md#如何找到最终地图)。涉及物体身份时，请同时保留类别表和名称证据。
+
+**多核匹配。** 命令行和图形界面在语义融合与锚定补面时，默认用全部可用 CPU 线程执行批量最近邻查询（SciPy `workers=-1`）。实例关联保持原有候选顺序，双向覆盖率只统计距离严格小于 5 cm 的点。`--graph-threads` 单独控制位姿图阶段。
 
 ## 场景图与查询
 

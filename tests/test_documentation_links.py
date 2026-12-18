@@ -15,6 +15,7 @@ SKIP = {"local", "build", "output", "outputs", "tests", "tmp", "temp"}
 
 def _documents():
     yield ROOT / "README.md"
+    yield ROOT / "README.en.md"
     for directory in ("docs", "figures", "verification"):
         for folder, dirs, files in os.walk(ROOT / directory):
             dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP]
