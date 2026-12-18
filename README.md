@@ -6,6 +6,21 @@ ReVeMap 把 RGB-D 录制转换为可查询的三维语义地图。它先估计�
 
 **[模块与数据流](docs/pipeline.md) · [全部文档与命令](docs/README.md) · [R18 多视角复核](docs/rgbd-observation-review.md)**
 
+## 完整建图流程
+
+同一段 RGB-D 录制提供两组几何观测。主图精修调整物体边界与位姿，辅助轨迹重建主图漏掉的表面。两组结果按实例对应关系合并，经过筛选后，R18 回到原始彩色与深度观测复核类别和实例归属。
+
+[![从 RGB-D 观测到复核地图和查询的完整流程](figures/revemap-pipeline.png)](figures/revemap-pipeline.md)
+
+| 模块 | 处理结果 | 实现 |
+| --- | --- | --- |
+| 01–20 · A | 多视角融合后，以已有实例为锚点补面。命令行默认发布此图并构建场景图。设备页还可开启未知区域补标。 | [建图调度](src/pose_pipeline/semantic_runtime/pipeline.py) · [补面](src/pose_pipeline/semantic_runtime/completion.py) |
+| 21–26 · B | OneFormer3D 和 PTv3 精修主图标签与边界，MASt3R 闭环约束参与联合位姿优化。 | [投票与边界](verification/panoptic-native/ptv3-surface.md) · [联合位姿](verification/panoptic-native/joint-geometry.md) |
+| 27–31 · C | 对齐 ORB-SLAM3 与原始估计轨迹，按半幅位姿重建辅助表面，匹配实例并筛选新增实测点。 | [辅助重建](tools/build_orb_half_surface.py) · [补点](tools/fuse_complementary_surfaces.py) · [筛选](tools/guard_added_instances.py) |
+| 32–36 · D | 配准两路观测，复核类别与实例归属。发布后用这份图重建场景图并查询。 | [R18](tools/run_track_binding.py) · [场景图](src/pose_pipeline/scene_graph.py) |
+
+B 至 D 的源码工具需要额外模型、原始观测和配准清单，见[模块与运行说明](docs/pipeline.md#scannet-离线精修)。单独执行 `revemap run-sam3` 默认发布 A，并为这份地图构建场景图。
+
 ## 选择入口
 
 | 你要做什么 | 入口 | 输出 |
@@ -42,8 +57,7 @@ Windows PowerShell 可用 `py -3.12 -m venv .venv` 创建环境，再用 `.\.ven
 ```bash
 revemap run-sam3 --manifest /absolute/path/to/manifest.json \
   --runtime configs/semantic_runtime.local.json --output outputs/run-stride
-revemap build-scene-graph --result outputs/run-stride --output outputs/scene_graph.json
-revemap query-scene --graph outputs/scene_graph.json --question '有几把椅子'
+revemap query-scene --graph outputs/run-stride/scene_graph.json --question '有几把椅子'
 ```
 
 命令行默认开启 VLM 命名和锚定几何补面。建图完成后，按 `COMPLETE.json` 的 `artifacts` 字段找到[最终地图清单](docs/pipeline.md#如何找到最终地图)。涉及物体身份时，请同时保留类别表和名称证据。

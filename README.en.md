@@ -8,6 +8,21 @@ ReVeMap turns RGB-D recordings into searchable 3D semantic maps. It estimates ca
 
 The detailed guides are in Chinese.
 
+## Full mapping pipeline
+
+One RGB-D sequence supplies both surface estimates. The primary map preserves point correspondences while refining object boundaries. The secondary reconstruction adds measured surfaces that the primary track missed. R18 checks the resulting assignments against the original RGB-D views before publication.
+
+[![ReVeMap from RGB-D to a reviewed map and scene queries](figures/revemap-pipeline-en.png)](figures/revemap-pipeline-en.md)
+
+| Modules | Result | Implementation |
+| --- | --- | --- |
+| 01–20 · A | Anchor labels on surfaces supported by multiple views. The standard CLI publishes this map and its scene graph by default. The device UI also offers unknown-region labelling. | [Mapping](src/pose_pipeline/semantic_runtime/pipeline.py) · [Completion](src/pose_pipeline/semantic_runtime/completion.py) |
+| 21–26 · B | Refine primary labels with OneFormer3D and PTv3, then correct the geometry with MASt3R loop constraints. | [Voting and boundaries](verification/panoptic-native/ptv3-surface.md) · [Joint poses](verification/panoptic-native/joint-geometry.md) |
+| 27–31 · C | Align ORB-SLAM3 to the original track, reconstruct a second surface at halfway poses and filter measured additions. | [Auxiliary surface](tools/build_orb_half_surface.py) · [Merge](tools/fuse_complementary_surfaces.py) · [Filter](tools/guard_added_instances.py) |
+| 32–36 · D | Register both sets of observations. Review labels and instance assignments with RGB-D, publish the result and rebuild the graph against that map. | [R18](tools/run_track_binding.py) · [Scene graph](src/pose_pipeline/scene_graph.py) |
+
+The source tools for B through D require additional models, original observations and a registration manifest. The [module guide](docs/pipeline.md#scannet-离线精修) lists the inputs and commands. Running `revemap run-sam3` alone stops at A and builds a graph for that result.
+
 ## Choose an entry point
 
 | Task | Command | Result |
@@ -44,8 +59,7 @@ Copy the [example configuration](configs/semantic_runtime.example.json) to `conf
 ```bash
 revemap run-sam3 --manifest /absolute/path/to/manifest.json \
   --runtime configs/semantic_runtime.local.json --output outputs/run-stride
-revemap build-scene-graph --result outputs/run-stride --output outputs/scene_graph.json
-revemap query-scene --graph outputs/scene_graph.json --question 'how many chairs are there'
+revemap query-scene --graph outputs/run-stride/scene_graph.json --question 'how many chairs are there'
 ```
 
 The CLI enables VLM naming and anchored surface completion by default. After mapping, follow the `artifacts` field in `COMPLETE.json` to the [final map manifest](docs/pipeline.md#如何找到最终地图). Keep the class table and naming evidence with the map for queries that depend on object identity.

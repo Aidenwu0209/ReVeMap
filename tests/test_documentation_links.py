@@ -125,10 +125,11 @@ def test_guides_are_reachable_from_the_project_readme():
 
 
 def test_embedded_flowchart_matches_editable_source():
-    diagram = ROOT / "figures" / "revemap-pipeline"
-    source = diagram.with_suffix(".mmd").read_text(encoding="utf-8").strip()
-    page = diagram.with_suffix(".md").read_text(encoding="utf-8")
-    assert source and f"```mermaid\n{source}\n```" in page
+    for lang in ("", "-en"):
+        diagram = ROOT / "figures" / ("revemap-pipeline" + lang)
+        source = diagram.with_suffix(".mmd").read_text(encoding="utf-8").strip()
+        page = diagram.with_suffix(".md").read_text(encoding="utf-8")
+        assert source and f"```mermaid\n{source}\n```" in page
 
 
 def test_public_command_index():
